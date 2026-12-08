@@ -10,7 +10,10 @@ const {
     expireInvLot,
     createDay,
     createTransaction,
-    createTransactionItem
+    createTransactionItem,
+    getInvSnapshotsByRun,
+    getInvSnapshotsByRunAndDay,
+    removeFromLot
 } = require('../../services/fetches/dailies');
 
 const { getRunProductById, getRunCustomers } = require('../../services/fetches/runs');
@@ -21,7 +24,8 @@ const {
     BRAIN_EVENTS,
     WEEKDAYS,
     SIM_START_WEEKDAY,
-    MISSION
+    MISSION,
+    MOVEMENT_TYPES
 } = require('../../services/variables/variables');
 
 const {
@@ -266,6 +270,33 @@ const genTx = async (dayId, baskets) => {
     };
 };
 
+const updInv = async (dayId, baskets) => {
+    for (const basket of baskets) {
+        for (const basketItem of basket.basket) {
+            for (const invAllo of basketItem.allocations) {
+                const result = await removeFromLot(
+                    invAllo.lot_id,
+                    invAllo.qty
+                );
+
+                if (result.changes !== 1) {
+                    throw new Error(
+                        `Unable to deduct stock from lot ${invAllo.lot_id}.`
+                    );
+                }
+
+                await createInvMovement(dayId, {
+                    timestamp: basket.timestamp,
+                    product_id: basketItem.product_id,
+                    lot_id: invAllo.lot_id,
+                    movement_type: MOVEMENT_TYPE.SOLD,
+                    qty_change: -invAllo.qty
+                });
+            }
+        }
+    }
+};
+
 const runDay = async (runId, dayNum) => {
     const getTimestamp = createDailyTimestampGenerator();
 
@@ -274,12 +305,13 @@ const runDay = async (runId, dayNum) => {
     await receiveDeliveries(runId, dayNum, dayId, getTimestamp);
     await handleExpiry(runId, dayNum, dayId, getTimestamp);
 
-    //gen custs
-    const visitors = await genCusts(runId, weekday)
+    const inv = await prepareInventory(runId, dayNum);
 
-    //gen tx
+    const visitors = await genCusts(runId, weekday);
+    const customerBaskets = await genBaskets(visitors, inv);
 
-    //upd inv
+    await genTx(dayId, customerBaskets);
+    await updInv(dayId, customerBaskets);
 
     //finance calcs
 
@@ -290,5 +322,6 @@ const runDay = async (runId, dayNum) => {
 
 module.exports = {
     runDay,
-    genBaskets
+    genBaskets,
+    removeFromLot
 };

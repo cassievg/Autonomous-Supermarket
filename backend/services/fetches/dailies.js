@@ -354,6 +354,21 @@ const createInvLot = async (runId, details) => {
     );
 };
 
+const removeFromLot = async (lotId, qty) => {
+    return dbRun(
+        dailiesDb,
+        `UPDATE invLots
+        SET remaining_qty = remaining_qty - ?
+        WHERE id = ?
+        AND remaining_qty >= ?`,
+        [
+            qty,
+            lotId,
+            qty
+        ]
+    );
+};
+
 const expireInvLot = async (lotId) => {
     return dbRun(
         dailiesDb,
@@ -545,6 +560,7 @@ module.exports = {
     getInvLotsReceivedByDay,
     getInvLotsExpiringByDay,
     createInvLot,
+    removeFromLot,
     expireInvLot,
     getReplenishmentsByRun,
     getReplenishmentsByDay,
