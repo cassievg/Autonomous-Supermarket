@@ -16,15 +16,14 @@ const {
     ACTIVE_PERIOD,
     MOVEMENT_TYPES,
     REPLENISHMENT_STATUSES,
-    MAX_PRODUCTS
+    MAX_PRODUCTS,
+    DEFAULT_DURATION
 } = require('../services/variables/variables');
 
 const { productsDb } = require('../db/products');
 const { customerDb } = require('../db/customers');
 const { brainDb } = require('../db/brain');
-const { dbAll } = require('../db/dbHandler');
-
-const { round4 } = require('../services/calculations/valueFormats');
+const { dbAll, dbGet } = require('../db/dbHandler');
 
 const isNullOrPositiveInt = (v) => v === null || isValidPositiveInteger(v);
 
@@ -36,6 +35,9 @@ const validateBrainRule = (details, requireActive = false) => {
     const {
         min_stock,
         close_to_expiry,
+        target_stock,
+        slow_mover_days,
+        slow_mover_cover,
         active
     } = details;
 
@@ -45,6 +47,18 @@ const validateBrainRule = (details, requireActive = false) => {
 
     if (!isNonNegativeInteger(close_to_expiry)) {
         return 'Close-to-expiry duration must be a non-negative integer.';
+    };
+
+    if (!isNonNegativeInteger(target_stock)) {
+        return 'Target stock must be a non-negative integer.';
+    };
+
+    if (!isNonNegativeInteger(slow_mover_days)) {
+        return 'Slow mover days must be a non-negative integer.';
+    };
+
+    if (!isNonNegativeInteger(slow_mover_cover)) {
+        return 'Slow mover cover must be a non-negative integer.';
     };
 
     if (requireActive && !isBool(active)) {
@@ -103,8 +117,8 @@ const validateDay = (d) => {
         return 'Invalid day details.';
     };
 
-    if (!isNonNegativeInteger(d.day_num) || d.day_num > 60) {
-        return 'Day number must be between 0 and 60.';
+    if (!isNonNegativeInteger(d.day_num) || d.day_num > DEFAULT_DURATION) {
+        return `Day number must be between 0 and ${DEFAULT_DURATION}.`;
     };
 
     if (!isValidText(d.day_name)) {
@@ -132,7 +146,7 @@ const validateDay = (d) => {
         return 'Gross profit and closing cash must be valid amounts.';
     };
 
-    if (round4(d.total_sales - d.cogs) !== round4(d.gross_profit)) {
+    if (d.total_sales - d.cogs !== d.gross_profit) {
         return 'Gross profit must equal total sales minus COGS.';
     };
 
@@ -184,11 +198,11 @@ const validateTxItem = (d) => {
         return 'Prices, costs and line totals must be non-negative amounts.';
     };
 
-    if (round4(d.qty * d.unit_price) !== round4(d.line_price)) {
+    if (d.qty * d.unit_price !== d.line_price) {
         return 'Line price must equal quantity times unit price.';
     };
 
-    if (round4(d.qty * d.unit_cost) !== round4(d.line_cogs)) {
+    if (d.qty * d.unit_cost !== d.line_cogs) {
         return 'Line COGS must equal quantity times unit cost.';
     };
 
@@ -314,10 +328,6 @@ const validateReplenish = (d) => {
         return 'Invalid status.';
     };
 
-    if (!isValidMoney(d.deducted_cash)) {
-        return 'Deducted cash must be a non-negative amount.';
-    };
-
     if (d.status === REPLENISHMENT_STATUSES.ORDERED && actual !== null) {
         return 'ORDERED replenishments cannot have an actual delivery day.';
     };
@@ -425,47 +435,58 @@ const validateRunSetup = (details) => {
     };
 
     const {
-        product_ids,
-        initial_inventory,
-        new_categories,
+        existing_products,
         new_products,
-        brain_rule_ids,
-        new_brain_rules
+        brain_rule_id
     } = details;
 
     if (
-        !Array.isArray(product_ids) ||
-        !Array.isArray(initial_inventory) ||
-        !Array.isArray(new_categories) ||
-        !Array.isArray(new_products) ||
-        !Array.isArray(brain_rule_ids) ||
-        !Array.isArray(new_brain_rules)
+        !Array.isArray(existing_products) ||
+        !Array.isArray(new_products)
     ) {
-        return 'All run setup fields must be arrays.';
+        return 'Existing and new products must be arrays.';
     };
 
     if (
-        product_ids.some(id => !isValidPositiveInteger(id)) ||
-        hasDuplicates(product_ids)
+        existing_products.some(product =>
+            !isValidDetails(product) ||
+            !isValidPositiveInteger(product.product_id) ||
+            !isNonNegativeInteger(product.initial_quantity)
+        )
     ) {
-        return 'Invalid or duplicate product IDs.';
+        return 'Invalid existing product details.';
     };
 
-    if (
-        brain_rule_ids.length === 0 &&
-        new_brain_rules.length === 0
-    ) {
-        return 'At least one brain rule is required.';
+    const existingIds = existing_products.map(
+        product => product.product_id
+    );
+
+    if (hasDuplicates(existingIds)) {
+        return 'Duplicate existing product IDs.';
     };
 
-    if (
-        brain_rule_ids.some(id => !isValidPositiveInteger(id)) ||
-        hasDuplicates(brain_rule_ids)
-    ) {
-        return 'Invalid or duplicate brain rule IDs.';
+    if (new_products.some(product => {
+        if (
+            !isValidDetails(product) ||
+            !isNonNegativeInteger(product.initial_quantity)
+        ) {
+            return true;
+        };
+
+        return validateProduct(product) !== null;
+    })) {
+        return 'Invalid new product details.';
     };
 
-    const totalProducts = product_ids.length + new_products.length;
+    const newProductNames = new_products.map(product =>
+        product.name.trim().toLowerCase()
+    );
+
+    if (hasDuplicates(newProductNames)) {
+        return 'Duplicate new product names.';
+    };
+
+    const totalProducts = existing_products.length + new_products.length;
 
     if (totalProducts === 0) {
         return 'At least one product is required.';
@@ -475,108 +496,12 @@ const validateRunSetup = (details) => {
         return `Maximum of ${MAX_PRODUCTS} products reached.`;
     };
 
-    const inventoryProductIds = initial_inventory.map(item => item?.product_id);
-
     if (
-        initial_inventory.some(item =>
-            !isValidDetails(item) ||
-            !isValidPositiveInteger(item.product_id) ||
-            !isNonNegativeInteger(item.quantity)
-        ) ||
-        hasDuplicates(inventoryProductIds)
+        brain_rule_id !== null &&
+        brain_rule_id !== undefined &&
+        !isValidPositiveInteger(brain_rule_id)
     ) {
-        return 'Invalid or duplicate initial inventory entries.';
-    };
-
-    if (
-        new_categories.some(category =>
-            !isValidDetails(category) ||
-            !isValidText(category.name)
-        )
-    ) {
-        return 'Invalid new category details.';
-    };
-
-    if (new_products.some(product => {
-        if (!isValidDetails(product)) {
-            return true;
-        };
-
-        if (
-            !isValidText(product.name) ||
-            !isValidMoney(product.unit_price) ||
-            !isValidMoney(product.unit_cost) ||
-            !isBool(product.perishable) ||
-            !isNonNegativeInteger(product.initial_quantity)
-        ) {
-            return true;
-        };
-
-        if (product.perishable === 1) {
-            if (!isValidPositiveInteger(product.shelf_life)) {
-                return true;
-            }
-        } else if ((product.shelf_life ?? null) !== null) {
-            return true;
-        };
-
-        const hasCategoryId = product.category_id !== undefined;
-        const hasNewCategoryName = product.new_category_name !== undefined;
-
-        if (hasCategoryId === hasNewCategoryName) {
-            return true;
-        };
-
-        if (
-            hasCategoryId &&
-            !isValidPositiveInteger(product.category_id)
-        ) {
-            return true;
-        };
-
-        if (
-            hasNewCategoryName &&
-            !isValidText(product.new_category_name)
-        ) {
-            return true;
-        };
-
-        return false;
-    })) {
-        return 'Invalid new product details.';
-    };
-
-    if (new_brain_rules.some(rule =>
-        !isValidDetails(rule) ||
-        !isNonNegativeInteger(rule.min_stock) ||
-        !isNonNegativeInteger(rule.close_to_expiry)
-    )) {
-        return 'Invalid new brain rule details.';
-    };
-
-    if (
-        product_ids.length !== initial_inventory.length ||
-        product_ids.some(id => !inventoryProductIds.includes(id)) ||
-        inventoryProductIds.some(id => !product_ids.includes(id))
-    ) {
-        return 'Initial inventory must be provided for every selected existing product.';
-    };
-
-    const newCategoryNames = new_categories.map(category =>
-        category.name.trim().toLowerCase()
-    );
-
-    if (hasDuplicates(newCategoryNames)) {
-        return 'Duplicate new category names.';
-    };
-
-    const stagedCategoryNames = new Set(newCategoryNames);
-
-    if (new_products.some(product =>
-        product.new_category_name !== undefined &&
-        !stagedCategoryNames.has(product.new_category_name.trim().toLowerCase())
-    )) {
-        return 'A new product references a category that is not (yet) existent.';
+        return 'Invalid brain rule ID.';
     };
 
     return null;
@@ -584,36 +509,52 @@ const validateRunSetup = (details) => {
 
 const validateRunRefs = async (details) => {
     const {
-        product_ids,
-        new_categories,
+        existing_products,
         new_products,
-        brain_rule_ids
+        brain_rule_id
     } = details;
 
     let products = [];
 
-    if (product_ids.length > 0) {
-        const placeholders = product_ids.map(() => '?').join(', ');
+    if (existing_products.length > 0) {
+        const productIds = existing_products.map(product => product.product_id);
+        const placeholders = productIds.map(() => '?').join(', ');
 
         products = await dbAll(
             productsDb,
-            `SELECT * FROM products
-            WHERE id IN (${placeholders})
-            AND active = 1`,
-            product_ids
+            `SELECT
+                p.*,
+                c.name AS category_name
+            FROM products p
+            JOIN categories c ON p.category_id = c.id
+            WHERE p.active = 1
+            AND p.id IN (${placeholders})`,
+            productIds
         );
 
-        if (products.length !== product_ids.length) {
+        if (products.length !== productIds.length) {
             return {
                 error: 'One or more selected products do not exist or are inactive.'
             };
-        }
+        };
     };
 
     const categories = await dbAll(
         productsDb,
         `SELECT * FROM categories`
     );
+
+    const categoryIds = new Set(
+        categories.map(category => category.id)
+    );
+
+    if (new_products.some(product =>
+        !categoryIds.has(product.category_id)
+    )) {
+        return {
+            error: 'One or more new products reference a category that does not exist.'
+        };
+    };
 
     const existingProductNames = new Set(
         (await dbAll(
@@ -630,65 +571,38 @@ const validateRunRefs = async (details) => {
         };
     };
 
-    const categoryNames = new Set(
-        categories.map(category => category.name.trim().toLowerCase())
-    );
+    let brainRule = null;
 
-    if (new_categories.some(category =>
-        categoryNames.has(category.name.trim().toLowerCase())
-    )) {
-        return {
-            error: 'One or more new category names already exist.'
-        };
-    };
-
-    const existingIds = new Set(
-        categories.map(category => category.id)
-    );
-
-    if (new_products.some(product =>
-        product.category_id !== undefined &&
-        !existingIds.has(product.category_id)
-    )) {
-        return {
-            error: 'One or more new products reference a category that does not exist.'
-        };
-    };
-
-    const newProductNames = new_products.map(product =>
-        product.name.trim().toLowerCase()
-    );
-
-    if (hasDuplicates(newProductNames)) {
-        return {
-            error: 'One or more new product names already exist.'
-        };
-    };
-
-    let brainRules = [];
-
-    if (brain_rule_ids.length > 0) {
-        const placeholders = brain_rule_ids.map(() => '?').join(', ');
-
-        brainRules = await dbAll(
+    if (brain_rule_id !== undefined && brain_rule_id !== null) {
+        brainRule = await dbGet(
             brainDb,
             `SELECT * FROM brainRules
-            WHERE id IN (${placeholders})
+            WHERE id = ?
             AND active = 1`,
-            brain_rule_ids
+            [brain_rule_id]
         );
 
-        if (brainRules.length !== brain_rule_ids.length) {
+        if (!brainRule) {
             return {
-                error: 'One or more selected brain rules do not exist or are inactive.'
+                error: 'The selected brain rule does not exist or is inactive.'
             };
-        }
+        };
     };
 
     const customers = await dbAll(
         customerDb,
         `SELECT * FROM customers WHERE active = 1`
     );
+
+    for (const customer of customers) {
+        const category = categories.find(
+            category => category.id === customer.preferred_category
+        );
+
+        customer.preferred_category_name = category
+            ? category.name
+            : null;
+    };
 
     if (customers.length === 0) {
         return {
@@ -701,7 +615,7 @@ const validateRunRefs = async (details) => {
         products,
         categories,
         customers,
-        brainRules
+        brainRule
     };
 };
 

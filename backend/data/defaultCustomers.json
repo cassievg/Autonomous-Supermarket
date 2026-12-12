@@ -1,0 +1,283 @@
+
+[
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "URGENT REPLENISHMENT",
+    "active_period": "START OF WEEK",
+    "preferred_category": 9,
+    "active": 1
+  },
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "MEAL FOR TONIGHT",
+    "active_period": "WEEKENDS",
+    "preferred_category": 10,
+    "active": 1
+  },
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "END OF WEEK",
+    "preferred_category": 11,
+    "active": 1
+  },
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "URGENT REPLENISHMENT",
+    "active_period": "START OF WEEK",
+    "preferred_category": 12,
+    "active": 1
+  },
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "MEAL FOR TONIGHT",
+    "active_period": "WEEKENDS",
+    "preferred_category": 13,
+    "active": 1
+  },
+  {
+    "type": "WEEKLY",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "END OF WEEK",
+    "preferred_category": 14,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "WEEKDAYS",
+    "preferred_category": 6,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MORNINGS",
+    "preferred_category": 12,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 13,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "WEEKDAYS",
+    "preferred_category": 15,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "MEAL TIME",
+    "preferred_category": 2,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "URGENT REPLENISHMENT",
+    "active_period": "MORNINGS",
+    "preferred_category": 9,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "WEEKDAYS",
+    "preferred_category": 14,
+    "active": 1
+  },
+  {
+    "type": "COMMUTER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 6,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "MEAL TIME",
+    "preferred_category": 6,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "MID-DAY",
+    "preferred_category": 3,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MORNINGS",
+    "preferred_category": 2,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 12,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "MEAL TIME",
+    "preferred_category": 11,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MID-DAY",
+    "preferred_category": 15,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "MORNINGS",
+    "preferred_category": 13,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 14,
+    "active": 1
+  },
+  {
+    "type": "GRAB-AND-GO",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MEAL TIME",
+    "preferred_category": 9,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "MEAL FOR TONIGHT",
+    "active_period": "WEEKENDS",
+    "preferred_category": 5,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MORNINGS",
+    "preferred_category": 15,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "URGENT REPLENISHMENT",
+    "active_period": "START OF WEEK",
+    "preferred_category": 13,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "MEAL FOR TONIGHT",
+    "active_period": "WEEKENDS",
+    "preferred_category": 10,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MID-DAY",
+    "preferred_category": 14,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "URGENT REPLENISHMENT",
+    "active_period": "END OF WEEK",
+    "preferred_category": 9,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "MEAL FOR TONIGHT",
+    "active_period": "MEAL TIME",
+    "preferred_category": 11,
+    "active": 1
+  },
+  {
+    "type": "HEALTH SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MORNINGS",
+    "preferred_category": 12,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 3,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MID-DAY",
+    "preferred_category": 2,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "WEEKENDS",
+    "preferred_category": 14,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MORNINGS",
+    "preferred_category": 13,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 15,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "MEAL TIME",
+    "preferred_category": 10,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "QUICK TOP-UP",
+    "active_period": "MID-DAY",
+    "preferred_category": 9,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "IMPULSE SNACK RUN",
+    "active_period": "WEEKENDS",
+    "preferred_category": 11,
+    "active": 1
+  },
+  {
+    "type": "IMPULSE SHOPPER",
+    "shopping_mission": "GRAB-AND-GO MEAL",
+    "active_period": "LATE NIGHTS",
+    "preferred_category": 12,
+    "active": 1
+  }
+]

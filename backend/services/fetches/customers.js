@@ -31,6 +31,15 @@ const customerExists = async (id) => {
 };
 
 const createCustomer = async (details) => {
+    const type = details?.type?.trim();
+    const shoppingMission = details?.shopping_mission?.trim();
+    const activePeriod = details?.active_period?.trim();
+    const preferredCategory = details?.preferred_category;
+
+    if (!type || !shoppingMission || !activePeriod || preferredCategory == null) {
+        throw new Error(`Invalid customer details: ${JSON.stringify(details)}`);
+    }
+
     return await dbRun(
         customerDb,
         `INSERT INTO customers (
@@ -40,10 +49,10 @@ const createCustomer = async (details) => {
             preferred_category
         ) VALUES (?, ?, ?, ?)`,
         [
-            details.type,
-            details.shopping_mission,
-            details.active_period,
-            details.preferred_category
+            type,
+            shoppingMission,
+            activePeriod,
+            preferredCategory
         ]
     );
 };

@@ -8,6 +8,9 @@ AI contribution chatgpt
 - timestamp generator
 - customer behaviour and effects
 - tx generator
+- css
+- data grid handler
+- sql queries
 
 claude
 - database planning and ideas
@@ -16,9 +19,13 @@ claude
 - fallback ideas
 - assist code refactor for backend
 - day 0 helper
+- visualization
+- duplicated code (flaw)
 
 gemini
 - customer variables
+- minor bug fixes
+- default jsons
 
 self
 - main algorithm structure, data flow, constraints, limits
@@ -28,7 +35,16 @@ self
 - db init and handler
 - routes blueprint
 - server config and init
-- testing postman and dbeaver
+- testing via postman and dbeaver
 - simulation engine algorithm
-- stock allocation
+- simulation init algorithm
+- simulation trigger algorithm
+- stock allocation and inventory management
 - code refactor for backend api routes and db access calls (fetches folder)
+- frontend logic and layout
+- seeding
+
+ai mistakes
+- often use "imaginary methods"
+- long methods
+- hallucinations (object attributes)

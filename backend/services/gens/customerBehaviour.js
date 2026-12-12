@@ -1,3 +1,4 @@
+
 const {
     CUST_TYPES,
     ACTIVE_PERIOD
@@ -18,9 +19,7 @@ const ACTIVE_PERIOD_MULTIPLIER = Object.freeze({
     [ACTIVE_PERIOD.WEEKDAYS]: 1.3
 });
 
-const chance = (probability) => {
-    return Math.random() < probability;
-};
+const NON_MATCHING_DAY_MULTIPLIER = 0.8;
 
 const isActiveDay = (activePeriod, dayName) => {
     switch (activePeriod) {
@@ -36,8 +35,15 @@ const isActiveDay = (activePeriod, dayName) => {
         case ACTIVE_PERIOD.WEEKDAYS:
             return !['SATURDAY', 'SUNDAY'].includes(dayName);
 
-        default:
+        // These describe times of day, not days of the week.
+        case ACTIVE_PERIOD.LATE_NIGHTS:
+        case ACTIVE_PERIOD.MORNINGS:
+        case ACTIVE_PERIOD.MIDDAY:
+        case ACTIVE_PERIOD.MEAL_TIME:
             return null;
+
+        default:
+            throw new Error(`Unknown active period: ${activePeriod}`);
     }
 };
 
@@ -50,15 +56,15 @@ const shouldCustomerVisit = (customer, dayName) => {
 
     const matches = isActiveDay(customer.active_period, dayName);
 
-    let probability = baseProbability;
+    let multiplier = 1;
 
     if (matches === true) {
-        probability *= 1.5;
+        multiplier = ACTIVE_PERIOD_MULTIPLIER[customer.active_period];
     } else if (matches === false) {
-        probability *= 0.8;
+        multiplier = NON_MATCHING_DAY_MULTIPLIER;
     }
 
-    probability = Math.min(probability, 1);
+    const probability = Math.min(baseProbability * multiplier, 1);
 
     return Math.random() < probability;
 };

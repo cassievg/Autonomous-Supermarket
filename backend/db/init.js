@@ -10,7 +10,8 @@ const {
     dbCreateTx,
     dbCreateTxItems,
     dbCreateReplenishes,
-    dbCreateBrainEvents
+    dbCreateBrainEvents,
+    dbCreateUnmetDemand
 } = require('./dailyData')
 
 const {
@@ -27,13 +28,22 @@ const {
     dbCreateRunCusts,
     dbCreateRunBrainRules,
     dbCreateRuns
-} = require('./simRuns')
+} = require('./simRuns');
+const { seedCategories, seedCustomers, seedBrainRules, seedProducts } = require('./seeding');
+const { dbCreateReport } = require('./report');
 
 const dbCreate = async () => {
     await dbCreateCategories();
+    await seedCategories();
+
     await dbCreateProducts();
+    await seedProducts();
+
     await dbCreateCustomers();
+    await seedCustomers();
+
     await dbCreateBrainRules();
+    await seedBrainRules();
 
     await dbCreateRuns();
     await dbCreateRunProducts();
@@ -48,6 +58,9 @@ const dbCreate = async () => {
     await dbCreateTxItems();
     await dbCreateReplenishes();
     await dbCreateBrainEvents();
+    await dbCreateUnmetDemand();
+
+    await dbCreateReport();
 };
 
 module.exports = {

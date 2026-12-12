@@ -40,7 +40,11 @@ const dbCreateRunCusts = () => {
                 type TEXT NOT NULL CHECK (TRIM(type) <> ''),
                 shopping_mission TEXT NOT NULL CHECK (TRIM(shopping_mission) <> ''),
                 active_period TEXT NOT NULL CHECK (TRIM(active_period) <> ''),
-                preferred_category_name VARCHAR NOT NULL COLLATE NOCASE CHECK (TRIM(preferred_category_name) <> ''),
+                preferred_category_name VARCHAR COLLATE NOCASE
+                CHECK (
+                    preferred_category_name IS NULL
+                    OR TRIM(preferred_category_name) <> ''
+                ),
 
                 UNIQUE(run_id, customer_id)
             )`,
@@ -57,9 +61,12 @@ const dbCreateRunBrainRules = () => {
                 run_id INTEGER NOT NULL CHECK (run_id > 0),
                 brain_rule_id INTEGER NOT NULL CHECK (brain_rule_id > 0),
                 min_stock INTEGER NOT NULL CHECK (min_stock >= 0),
+                target_stock INTEGER NOT NULL CHECK (target_stock >= 0),
                 close_to_expiry INTEGER NOT NULL CHECK (close_to_expiry >= 0),
+                slow_mover_days INTEGER NOT NULL DEFAULT 7 CHECK (slow_mover_days > 0),
+                slow_mover_cover INTEGER NOT NULL DEFAULT 14 CHECK (slow_mover_cover > 0),
                 
-                UNIQUE(run_id, brain_rule_id)
+                UNIQUE(run_id)
             )`,
             (err) => { err ? reject(err) : resolve() }
         )
@@ -78,9 +85,7 @@ const dbCreateRuns = () => {
                     CHECK (opening_operating_cash = 15000),
                 status TEXT NOT NULL CHECK (
                     status IN ('INITIALIZING', 'READY', 'RUNNING', 'COMPLETED', 'FAILED')
-                ),
-                seed INTEGER,
-                is_submitted INTEGER NOT NULL DEFAULT 0 CHECK (is_submitted IN (0, 1))
+                )
             )`,
             (err) => { err ? reject(err) : resolve() }
         )

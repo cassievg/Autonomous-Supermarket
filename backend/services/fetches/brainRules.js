@@ -23,15 +23,32 @@ const brainRuleExists = async (id) => {
 };
 
 const createBrainRule = async (details) => {
+    if (
+        !details ||
+        details.min_stock == null ||
+        details.close_to_expiry == null ||
+        details.target_stock == null ||
+        details.slow_mover_days == null ||
+        details.slow_mover_cover == null
+    ) {
+        throw new Error(`Invalid brainRule details: ${JSON.stringify(details)}`);
+    }
+
     return await dbRun(
         brainDb,
         `INSERT INTO brainRules (
             min_stock,
-            close_to_expiry
-        ) VALUES (?, ?)`,
+            close_to_expiry,
+            target_stock,
+            slow_mover_days,
+            slow_mover_cover
+        ) VALUES (?, ?, ?, ?, ?)`,
         [
             details.min_stock,
-            details.close_to_expiry
+            details.close_to_expiry,
+            details.target_stock,
+            details.slow_mover_days,
+            details.slow_mover_cover
         ]
     );
 };
@@ -42,12 +59,14 @@ const updBrainRule = async (id, details) => {
         `UPDATE brainRules
         SET min_stock = ?,
             close_to_expiry = ?,
-            active = ?
+            active = ?,
+            target_stock = ?
         WHERE id = ?`,
         [
             details.min_stock,
             details.close_to_expiry,
             Number(details.active),
+            details.target_stock,
             id
         ]
     );

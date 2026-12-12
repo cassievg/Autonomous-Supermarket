@@ -26,6 +26,7 @@ const {
     validateCategory,
     validateProduct
 } = require('../validation/objValidation');
+const { getDefaultCategories } = require('../db/seeding');
 
 const isConstraintError = (err) => {
     return err && err.code === 'SQLITE_CONSTRAINT';
@@ -39,6 +40,19 @@ categoryRouter.get('/', async (req, res) => {
     } catch (err) {
         return res.status(500).json({
             error: 'Failed to retrieve categories.',
+            details: err.message
+        });
+    };
+});
+
+categoryRouter.get('/default', async (req, res) => {
+    try {
+        const categories = getDefaultCategories();
+
+        return res.status(200).json(categories);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve default categories.',
             details: err.message
         });
     };
@@ -194,6 +208,19 @@ productRouter.get('/', async (req, res) => {
         const products = active === undefined
             ? await getProducts()
             : await getProductByActive(active);
+
+        return res.status(200).json(products);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve products.',
+            details: err.message
+        });
+    };
+});
+
+productRouter.get('/default', async (req, res) => {
+    try {
+        const products = await getDefaultProducts();
 
         return res.status(200).json(products);
     } catch (err) {

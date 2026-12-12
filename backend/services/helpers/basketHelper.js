@@ -1,3 +1,6 @@
+const { getInvLotsByRun } = require("../fetches/dailies");
+const { getRunProducts } = require("../fetches/runs");
+
 const prepareInventory = async (runId, dayNum) => {
     const products = await getRunProducts(runId);
     const lots = await getInvLotsByRun(runId);

@@ -15,6 +15,7 @@ const {
     isValidId,
 } = require('../validation/validation');
 const { validateBrainRule } = require('../validation/objValidation');
+const { getDefaultBrainRules } = require('../db/seeding');
 
 brainRuleRouter.get('/', async (req, res) => {
     try {
@@ -24,6 +25,19 @@ brainRuleRouter.get('/', async (req, res) => {
     } catch (err) {
         return res.status(500).json({
             error: 'Failed to retrieve brain rules.',
+            details: err.message
+        });
+    };
+});
+
+brainRuleRouter.get('/default', async (req, res) => {
+    try {
+        const rules = getDefaultBrainRules();
+
+        return res.status(200).json(rules);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve default rules.',
             details: err.message
         });
     };

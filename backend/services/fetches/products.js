@@ -18,36 +18,17 @@ const getCategoryById = async (id) => {
     );
 };
 
-const categoryExists = async (id) => {
-    const category = await getCategoryById(id);
-    return !!category;
-};
-
-const isCategoryUsed = async (id) => {
-    const product = await dbGet(
-        productsDb,
-        `SELECT id FROM products WHERE category_id = ?`,
-        [id]
-    );
-
-    if (product) {
-        return true;
-    };
-
-    const customer = await dbGet(
-        customerDb,
-        `SELECT id FROM customers WHERE preferred_category = ?`,
-        [id]
-    );
-
-    return !!customer;
-};
-
 const createCategory = async (details) => {
+    const rawName = typeof details === 'string' ? details : details?.name;
+
+    if (!rawName || !rawName.trim()) {
+        throw new Error(`Invalid category details: ${JSON.stringify(details)}`);
+    }
+
     return await dbRun(
         productsDb,
         `INSERT INTO categories (name) VALUES (?)`,
-        [details.name.trim()]
+        [rawName.trim()]
     );
 };
 
@@ -79,6 +60,15 @@ const getProducts = async () => {
     return await dbAll(
         productsDb,
         `SELECT * FROM products`,
+        []
+    );
+};
+
+const getDefaultProducts = async () => {
+    return await dbAll(
+        productsDb,
+        `SELECT * FROM products
+        WHERE id BETWEEN 1 AND 73`,
         []
     );
 };
@@ -154,13 +144,12 @@ const delProduct = async (id) => {
 module.exports = {
     getCategories,
     getCategoryById,
-    categoryExists,
-    isCategoryUsed,
     createCategory,
     updCategory,
     delCategory,
     getProductByActive,
     getProducts,
+    getDefaultProducts,
     getProductById,
     productExists,
     createProduct,

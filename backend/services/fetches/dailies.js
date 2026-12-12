@@ -1,6 +1,7 @@
 const { dailiesDb } = require('../../db/dailyData');
 const { runsDb } = require('../../db/simRuns');
 const { dbAll, dbGet, dbRun, existsInDb } = require('../../db/dbHandler');
+const { BRAIN_EVENTS } = require('../variables/variables');
 
 const getDayId = async (runId, dayNum) => {
     const day = await dbGet(
@@ -108,6 +109,36 @@ const createDay = async (details) => {
     );
 };
 
+const updateDay = async (id, details) => {
+    return await dbRun(
+        dailiesDb,
+        `UPDATE days
+        SET
+            total_customers_visits = ?,
+            units_sold = ?,
+            total_transactions = ?,
+            total_sales = ?,
+            cogs = ?,
+            gross_profit = ?,
+            write_off = ?,
+            closing_cash = ?,
+            closing_inv_val = ?
+        WHERE id = ?`,
+        [
+            details.total_customers_visits,
+            details.units_sold,
+            details.total_transactions,
+            details.total_sales,
+            details.cogs,
+            details.gross_profit,
+            details.write_off,
+            details.closing_cash,
+            details.closing_inv_val,
+            id
+        ]
+    );
+};
+
 const getTransactionsByDay = async (dayId) => {
     return await dbAll(
         dailiesDb,
@@ -124,14 +155,26 @@ const getTransactionById = async (id) => {
     );
 };
 
+const getTransactionsByRun = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT tx.*
+        FROM tx
+        JOIN days ON tx.day_id = days.id
+        WHERE days.run_id = ?
+        ORDER BY days.day_num ASC, tx.timestamp ASC`,
+        [runId]
+    );
+};
+
 const getTransactionsByRunAndDay = async (runId, dayNum) => {
     return dbAll(
         dailiesDb,
         `SELECT t.*
-         FROM tx t
-         JOIN days d ON d.id = t.day_id
-         WHERE d.run_id = ? AND d.day_num = ?
-         ORDER BY t.timestamp ASC`,
+        FROM tx t
+        JOIN days d ON d.id = t.day_id
+        WHERE d.run_id = ? AND d.day_num = ?
+        ORDER BY t.timestamp ASC`,
         [runId, dayNum]
     );
 };
@@ -141,6 +184,65 @@ const getTransactionItems = async (txId) => {
         dailiesDb,
         `SELECT * FROM txItems WHERE tx_id = ? ORDER BY id ASC`,
         [txId]
+    );
+};
+
+const getTransactionItemsByRun = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT ti.*
+        FROM txItems ti
+        JOIN tx t ON t.id = ti.tx_id
+        JOIN days d ON d.id = t.day_id
+        WHERE d.run_id = ?
+        ORDER BY t.timestamp ASC`,
+        [runId]
+    );
+};
+
+const getRevenueByRun = async (runId) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(t.total_price), 0) AS total_revenue
+        FROM tx t
+        JOIN days d ON d.id = t.day_id  
+        WHERE d.run_id = ?`,
+        [runId]
+    );
+};
+
+const getRevenueByRunAndDay = async (runId, dayNum) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(t.total_price), 0) AS total_revenue
+        FROM tx t
+        JOIN days d ON d.id = t.day_id
+        WHERE d.run_id = ?
+            AND d.day_num = ?`,
+        [runId, dayNum]
+    );
+};
+
+const getCogsByRun = async (runId) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(t.total_cogs), 0) AS total_cogs
+        FROM tx t
+        JOIN days d ON d.id = t.day_id
+        WHERE d.run_id = ?`,
+        [runId]
+    );
+};
+
+const getCogsByRunAndDay = async (runId, dayNum) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(t.total_cogs), 0) AS total_cogs
+        FROM tx t
+        JOIN days d ON d.id = t.day_id
+        WHERE d.run_id = ?
+            AND d.day_num = ?`,
+        [runId, dayNum]
     );
 };
 
@@ -273,6 +375,31 @@ const getInvMovementsByRunAndDay = async (runId, dayNum) => {
     );
 };
 
+const getExpiredByRun = async (runId) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(-m.qty_change), 0) AS expired_qty
+        FROM invMovements m
+        JOIN days d ON d.id = m.day_id
+        WHERE d.run_id = ?
+            AND m.movement_type = 'EXPIRED'`,
+        [runId]
+    );
+};
+
+const getExpiredByRunAndDay = async (runId, dayNum) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT COALESCE(SUM(-m.qty_change), 0) AS expired_qty
+        FROM invMovements m
+        JOIN days d ON d.id = m.day_id
+        WHERE d.run_id = ?
+            AND d.day_num = ?
+            AND m.movement_type = 'EXPIRED'`,
+        [runId, dayNum]
+    );
+};
+
 const createInvMovement = async (dayId, details) => {
     return await dbRun(
         dailiesDb,
@@ -329,6 +456,24 @@ const getInvLotsExpiringByDay = async (runId, dayNum) => {
         FROM invLots
         WHERE run_id = ? AND expiry_day_num = ?`,
         [runId, dayNum]
+    );
+};
+
+const getLotsCloseToExpiry = async (runId, dayNum, threshold) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT *
+        FROM invLots
+        WHERE run_id = ?
+            AND expiry_day_num > ?
+            AND expiry_day_num <= ?
+            AND remaining_qty > 0
+            ORDER BY expiry_day_num ASC`,
+        [
+            runId,
+            dayNum,
+            dayNum + threshold,
+        ]
     );
 };
 
@@ -443,9 +588,8 @@ const createReplenishment = async (dayId, details) => {
             total_cost,
             qty_ordered,
             reason,
-            status,
-            deducted_cash
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             details.product_id,
             dayId,
@@ -454,8 +598,7 @@ const createReplenishment = async (dayId, details) => {
             details.total_cost,
             details.qty_ordered,
             details.reason.trim(),
-            details.status,
-            details.deducted_cash
+            details.status
         ]
     );
 };
@@ -502,10 +645,10 @@ const getBrainEventsByRunAndDay = async (runId, dayNum) => {
     return dbAll(
         dailiesDb,
         `SELECT e.*
-         FROM brainEvents e
-         JOIN days d ON d.id = e.day_id
-         WHERE d.run_id = ? AND d.day_num = ?
-         ORDER BY e.timestamp ASC`,
+        FROM brainEvents e
+        JOIN days d ON d.id = e.day_id
+        WHERE d.run_id = ? AND d.day_num = ?
+        ORDER BY e.timestamp ASC`,
         [runId, dayNum]
     );
 };
@@ -518,15 +661,98 @@ const createBrainEvent = async (dayId, details) => {
             timestamp,
             product_id,
             event,
-            action
-        ) VALUES (?, ?, ?, ?, ?)`,
+            action,
+            outcome_message
+        ) VALUES (?, ?, ?, ?, ?, ?)`,
         [
             dayId,
             details.timestamp.trim(),
             details.product_id ?? null,
             details.event.trim(),
-            details.action.trim()
+            details.action.trim(),
+            details.outcome_message.trim()
         ]
+    );
+};
+
+const getClosingCashByRun = async (runId) => {
+    return await dbGet(
+        dailiesDb,
+        `SELECT closing_cash
+        FROM days
+        WHERE run_id = ?
+            AND day_num = 60`,
+        [runId]
+    );
+};
+
+const saveUnmetDemand = async (dayId, unmetDemand) => {
+    for (const item of unmetDemand) {
+        await dbRun(
+            dailiesDb,
+            `INSERT INTO unmetDemand (
+                day_id,
+                customer_id,
+                product_id,
+                requested_qty,
+                allocated_qty,
+                unfulfilled_qty
+            ) VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                dayId,
+                item.customer_id,
+                item.product_id,
+                item.requested_qty,
+                item.allocated_qty,
+                item.unfulfilled_qty
+            ]
+        );
+    };
+};
+
+const getUnmetDemandByRun = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT
+            ud.*,
+            d.day_num
+        FROM unmetDemand ud
+        JOIN days d ON d.id = ud.day_id
+        WHERE d.run_id = ?
+        ORDER BY d.day_num, ud.id`,
+        [runId]
+    );
+};
+
+const getProductSalesByRunAndDayRange = async (
+    runId,
+    startDayNum,
+    endDayNum
+) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT
+            m.product_id,
+            SUM(ABS(m.qty_change)) AS units_sold
+        FROM invMovements m
+        JOIN days d ON d.id = m.day_id
+        WHERE d.run_id = ?
+            AND d.day_num BETWEEN ? AND ?
+            AND m.movement_type = 'SOLD'
+        GROUP BY m.product_id`,
+        [runId, startDayNum, endDayNum]
+    );
+};
+
+const getSlowMoverProductsByRun = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT DISTINCT be.product_id
+        FROM brainEvents be
+        JOIN days d ON d.id = be.day_id
+        WHERE d.run_id = ?
+            AND be.event = ?`,
+        [runId, BRAIN_EVENTS.SLOW_MOVER]
     );
 };
 
@@ -541,10 +767,17 @@ module.exports = {
     getDayById,
     getDayByRunAndNum,
     createDay,
+    updateDay,
     getTransactionsByDay,
     getTransactionById,
+    getTransactionsByRun,
     getTransactionsByRunAndDay,
+    getRevenueByRun,
+    getRevenueByRunAndDay,
+    getCogsByRun,
+    getCogsByRunAndDay,
     getTransactionItems,
+    getTransactionItemsByRun,
     createTransaction,
     createTransactionItem,
     getInvSnapshotsByRun,
@@ -554,11 +787,14 @@ module.exports = {
     getInvMovementsByRun,
     getInvMovementsByDay,
     getInvMovementsByRunAndDay,
+    getExpiredByRun,
+    getExpiredByRunAndDay,
     createInvMovement,
     getInvLotsByRun,
     getInvLotById,
     getInvLotsReceivedByDay,
     getInvLotsExpiringByDay,
+    getLotsCloseToExpiry,
     createInvLot,
     removeFromLot,
     expireInvLot,
@@ -573,5 +809,10 @@ module.exports = {
     getBrainEventsByRun,
     getBrainEventById,
     getBrainEventsByRunAndDay,
-    createBrainEvent
+    createBrainEvent,
+    getClosingCashByRun,
+    saveUnmetDemand,
+    getUnmetDemandByRun,
+    getProductSalesByRunAndDayRange,
+    getSlowMoverProductsByRun
 };

@@ -51,13 +51,31 @@ const STATUSES = Object.freeze({
 const BRAIN_EVENTS = Object.freeze({
     SPOILAGE: 'EXPIRED PRODUCT DETECTED',
     RESTOCK: 'PRODUCT SUPPLY RECEIVED',
-    LOW_STOCK: 'ROP REACHED'
+    LOW_STOCK: 'ROP REACHED',
+    CLOSE_TO_EXPIRY: 'EXPIRING PRODUCT DETECTED',
+    STOCKOUT: 'STOCKOUT DETECTED',
+    SLOW_MOVER: 'SLOW MOVER DETECTED'
 });
 
 const BRAIN_ACTIONS = Object.freeze({
     SPOILAGE: 'REMOVE SPOILED PRODUCT',
     RESTOCK: 'ADD SUPPLY TO INVENTORY',
-    LOW_STOCK: 'LOW STOCK WARNING'
+    LOW_STOCK: 'LOW STOCK WARNING',
+    CLOSE_TO_EXPIRY: 'INCOMING EXPIRY WARNING',
+    STOCKOUT: 'REVIEW REPLENISHMENT',
+    SLOW_MOVER: 'REPLENISHMENT QUANTITY REDUCED'
+});
+
+const BRAIN_OUTCOME = Object.freeze({
+    SPOILAGE: (product, prevQty, newQty) => `PRODUCT ${product} DISPOSED: ${prevQty} -> ${newQty} UNITS`,
+    RESTOCK: (product, prevQty, newQty) => `PRODUCT ${product} RESTOCKED: ${prevQty} -> ${newQty} UNITS`,
+    LOW_STOCK: (product) => `WARNING: ${product} HAS REACHED ROP`,
+    CLOSE_TO_EXPIRY: (product, remainQty, days) => `WARNING: ${remainQty} UNITS OF PRODUCT ${product} IS EXPIRING IN ${days} DAY(S)`,
+    FULL_ORDER: (product, units) => `FULL ORDER PLACED: ORDERED ${units} UNITS OF PRODUCT ${product}`,
+    PARTIAL_ORDER: (product, units, qtyToOrder) => `PARTIAL ORDER PLACED: ORDERED ${units}/${qtyToOrder} UNITS OF PRODUCT ${product}`,
+    INSUFFICIENT_CASH: (product) => `PRODUCT ${product} RESTOCK FAILED: INSUFFICIENT BALANCE`,
+    STOCKOUT: (product) => `WARNING: PRODUCT ${product} HAS STOCKED OUT`,
+    SLOW_MOVER: (product) => `REPLENISHMENT FOR PRODUCT ${product} HAS BEEN REDUCED`,
 });
 
 const WEEKDAYS = Object.freeze([
@@ -66,6 +84,17 @@ const WEEKDAYS = Object.freeze([
 ]);
 
 const SIM_START_WEEKDAY = 1;
+
+const DELIVERY_DAYS = 1;
+
+const STOCK_STATUS = Object.freeze({
+    LOW_STOCK: 'LOW STOCK',
+    EXPIRED: 'EXPIRED' 
+});
+
+const MINIMUM_REPLENISHMENT = 15;
+
+const MIN_OBV_DAYS = 7;
 
 module.exports = {
     CUST_TYPES,
@@ -80,6 +109,11 @@ module.exports = {
     STATUSES,
     BRAIN_EVENTS,
     BRAIN_ACTIONS,
+    BRAIN_OUTCOME,
     WEEKDAYS,
-    SIM_START_WEEKDAY
+    SIM_START_WEEKDAY,
+    DELIVERY_DAYS,
+    STOCK_STATUS,
+    MINIMUM_REPLENISHMENT,
+    MIN_OBV_DAYS
 };

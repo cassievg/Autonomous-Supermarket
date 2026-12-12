@@ -9,10 +9,9 @@ const { dbGet, dbAll, dbRun, existsInDb } = require('../../db/dbHandler');
 
 const {
     OPENING_INVENTORY_BUDGET,
-    OPENING_OPERATING_CASH
+    OPENING_OPERATING_CASH,
+    STATUSES
 } = require('../../services/variables/variables');
-
-const { round4 } = require('../calculations/valueFormats');
 
 const getSetupOptions = async () => {
     const [
@@ -90,7 +89,7 @@ const getRunCustomers = async (runId) => {
 };
 
 const getRunBrainRules = async (runId) => {
-    return await dbAll(
+    return await dbGet(
         runsDb,
         `SELECT * FROM runBrainRules WHERE run_id = ?`,
         [runId]
@@ -132,16 +131,22 @@ const createRunBrainRule = async (details) => {
         brainDb,
         `INSERT INTO brainRules (
             min_stock,
-            close_to_expiry
-        ) VALUES (?, ?)`,
+            close_to_expiry,
+            target_stock,
+            slow_mover_days,
+            slow_mover_cover
+        ) VALUES (?, ?, ?, ?, ?)`,
         [
             details.min_stock,
-            details.close_to_expiry
+            details.close_to_expiry,
+            details.target_stock,
+            details.slow_mover_days,
+            details.slow_mover_cover
         ]
     );
 };
 
-const createRun = async (details, status) => {
+const createRun = async (details) => {
     return await dbRun(
         runsDb,
         `INSERT INTO runs (
@@ -154,7 +159,7 @@ const createRun = async (details, status) => {
             details.duration,
             details.opening_inventory_budget,
             details.opening_operating_cash,
-            status
+            STATUSES.INITIALIZING
         ]
     );
 };
@@ -216,18 +221,33 @@ const createRunBrainRuleSnapshot = async (runId, brainRule) => {
             run_id,
             brain_rule_id,
             min_stock,
-            close_to_expiry
-        ) VALUES (?, ?, ?, ?)`,
+            target_stock,
+            close_to_expiry,
+            slow_mover_days,
+            slow_mover_cover
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
         [
             runId,
             brainRule.id,
             brainRule.min_stock,
-            brainRule.close_to_expiry
+            brainRule.target_stock,
+            brainRule.close_to_expiry,
+            brainRule.slow_mover_days,
+            brainRule.slow_mover_cover
         ]
     );
 };
 
-const updRunStatus = async (id, status) => {
+const updRunStatus = async (id, status, expectedStatus = null) => {
+    if (expectedStatus) {
+        return await dbRun(
+            runsDb,
+            `UPDATE runs SET status = ?
+            WHERE id = ? AND status = ?`,
+            [status, id, expectedStatus]
+        );
+    };
+
     return await dbRun(
         runsDb,
         `UPDATE runs SET status = ? WHERE id = ?`,
@@ -322,13 +342,11 @@ const initializeDayZero = async (runId, products, initialQtys) => {
         return {
             product,
             qty,
-            value: round4(product.unit_cost * qty)
+            value: product.unit_cost * qty
         };
     });
 
-    const openingInvVal = round4(
-        lines.reduce((total, line) => total + line.value, 0)
-    );
+    const openingInvVal = lines.reduce((total, line) => total + line.value, 0);
 
     if (openingInvVal > OPENING_INVENTORY_BUDGET) {
         throw new Error('Opening inventory exceeds the A$40,000 budget.');

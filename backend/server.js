@@ -19,10 +19,11 @@ const {
 } = require('./routes/dailies');
 
 const { dbCreate } = require('./db/init');
+const { reportsRouter } = require('./routes/reports');
 
 const app = express();
 
-const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:3000')
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGINS || 'http://localhost:5173')
     .split(',')
     .map(origin => origin.trim());
 
@@ -36,12 +37,13 @@ app.use('/api/brainRules', brainRuleRouter);
 app.use('/api/customers', customerRouter);
 app.use('/api/products', productRouter);
 app.use('/api/categories', categoryRouter);
+app.use('/api/inventory', invRouter);
+app.use('/api/reports', reportsRouter);
 
 app.use('/api/runs', runRouter);
 
 app.use('/api', dayRouter);
 app.use('/api', txRouter);
-app.use('/api', invRouter);
 app.use('/api', replenishesRouter);
 app.use('/api', brainEventRouter);
 
@@ -62,7 +64,7 @@ const run = async () => {
     try {
         await dbCreate();
 
-        const PORT = process.env.PORT || 5000;
+        const PORT = process.env.PORT || 3000;
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);

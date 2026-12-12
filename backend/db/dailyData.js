@@ -132,8 +132,7 @@ const dbCreateReplenishes = () => {
                 total_cost DECIMAL(19, 4) NOT NULL CHECK (total_cost >= 0),
                 qty_ordered INTEGER NOT NULL CHECK (qty_ordered > 0),
                 reason TEXT NOT NULL CHECK (TRIM(reason) <> ''),
-                status TEXT NOT NULL CHECK (TRIM(status) <> ''),
-                deducted_cash DECIMAL(19, 4) NOT NULL CHECK (deducted_cash >= 0)
+                status TEXT NOT NULL CHECK (TRIM(status) <> '')
             )`,
             (err) => { err ? reject(err) : resolve() }
         )
@@ -149,7 +148,25 @@ const dbCreateBrainEvents = () => {
                 timestamp TEXT NOT NULL CHECK (TRIM(timestamp) <> ''),
                 product_id INTEGER CHECK (product_id IS NULL OR product_id > 0),
                 event TEXT NOT NULL CHECK (TRIM(event) <> ''),
-                action TEXT NOT NULL CHECK (TRIM(action) <> '')
+                action TEXT NOT NULL CHECK (TRIM(action) <> ''),
+                outcome_message TEXT NOT NULL CHECK (TRIM(outcome_message) <> '')
+            )`,
+            (err) => { err ? reject(err) : resolve() }
+        )
+    });
+};
+
+const dbCreateUnmetDemand = () => {
+    return new Promise((resolve, reject) => {
+        dailiesDb.run(
+            `CREATE TABLE IF NOT EXISTS unmetDemand (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                day_id INTEGER NOT NULL CHECK (day_id > 0),
+                customer_id INTEGER NOT NULL CHECK (customer_id > 0),
+                product_id INTEGER NOT NULL CHECK (product_id > 0),
+                requested_qty INTEGER NOT NULL CHECK (requested_qty > 0),
+                allocated_qty INTEGER NOT NULL CHECK (allocated_qty >= 0),
+                unfulfilled_qty INTEGER NOT NULL CHECK (unfulfilled_qty > 0)
             )`,
             (err) => { err ? reject(err) : resolve() }
         )
@@ -165,5 +182,6 @@ module.exports = {
     dbCreateTx,
     dbCreateTxItems,
     dbCreateReplenishes,
-    dbCreateBrainEvents
+    dbCreateBrainEvents,
+    dbCreateUnmetDemand
 };

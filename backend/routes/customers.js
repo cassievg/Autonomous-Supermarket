@@ -19,6 +19,7 @@ const {
     isValidId,
 } = require('../validation/validation');
 const { validateCustomer } = require('../validation/objValidation');
+const { getDefaultCustomers } = require('../db/seeding');
 
 customerRouter.get('/', async (req, res) => {
     const { active } = req.query;
@@ -63,6 +64,19 @@ customerRouter.get('/:id', async (req, res) => {
     } catch (err) {
         return res.status(500).json({
             error: 'Failed to retrieve customer.',
+            details: err.message
+        });
+    };
+});
+
+customerRouter.get('/default', async (req, res) => {
+    try {
+        const customers = getDefaultCustomers();
+
+        return res.status(200).json(customers);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve default customers.',
             details: err.message
         });
     };

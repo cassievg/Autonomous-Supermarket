@@ -1,0 +1,17 @@
+[
+  { "name": "Grocery & Pantry" },
+  { "name": "Drinks" },
+  { "name": "Snacks & Confectionery" },
+  { "name": "Dairy & Chilled" },
+  { "name": "Fresh Produce" },
+  { "name": "Bakery & Ready-to-Eat" },
+  { "name": "Household Essentials" },
+  { "name": "Personal Care" },
+  { "name": "Frozen Foods" },
+  { "name": "Meat, Poultry & Seafood" },
+  { "name": "Condiments, Sauces & Spices" },
+  { "name": "Breakfast & Spreads" },
+  { "name": "Baby & Kids" },
+  { "name": "Pet Supplies" },
+  { "name": "Health & First Aid" }
+]

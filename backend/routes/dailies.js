@@ -56,6 +56,7 @@ const {
     validateReplenish,
     validateBrainEvent
 } = require('../validation/objValidation');
+const { getDefaultInventory } = require('../db/seeding');
 
 const isConstraintError = (err) => err && err.code === 'SQLITE_CONSTRAINT';
 
@@ -443,6 +444,19 @@ invRouter.get('/days/:dayId/invMovements', async (req, res) => {
     } catch (err) {
         return res.status(500).json({
             error: 'Failed to retrieve inventory movements.',
+            details: err.message
+        });
+    };
+});
+
+invRouter.get('/default', async (req, res) => {
+    try {
+        const inventory = await getDefaultInventory();
+
+        return res.status(200).json(inventory);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve default inventory.',
             details: err.message
         });
     };

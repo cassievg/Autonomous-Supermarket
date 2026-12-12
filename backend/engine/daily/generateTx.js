@@ -88,11 +88,8 @@ const getSuitableProducts = (customer, inventory) => {
     }
 
     return inventory.filter(item =>
-        item.availableQty > 0 &&
-        (
-            suitableCategories.includes(item.product.category_name) ||
-            item.product.category_name === customer.preferred_category_name
-        )
+        suitableCategories.includes(item.product.category_name) ||
+        item.product.category_name === customer.preferred_category_name
     );
 };
 
