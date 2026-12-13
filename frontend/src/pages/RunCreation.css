@@ -307,3 +307,38 @@
         width: 100%;
     }
 }
+
+.run-budget-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.run-budget-card {
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.run-budget-card span {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+.run-budget-card h3 {
+    margin: 10px 0;
+    font-size: 1.8rem;
+}
+
+.run-budget-card p {
+    margin: 0;
+    color: #777;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+    .run-budget-cards {
+        grid-template-columns: 1fr;
+    }
+}

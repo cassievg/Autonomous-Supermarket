@@ -38,6 +38,9 @@ const RunCreation = () => {
     const [tableVisible, setTableVisible] = useState(false);
     const [createModalVisible, setCreateModalVisible] = useState(false);
 
+    const OPENING_INVENTORY_BUDGET = 40000;
+    const OPENING_OPERATING_CASH = 15000;
+
     const [newProduct, setNewProduct] = useState({
         name: '',
         category_id: '',
@@ -451,6 +454,39 @@ const RunCreation = () => {
 
             {!loading && !error && (
                 <>
+                    <div className="run-setup-section">
+                        <div className="run-section-heading">
+                            <div>
+                                <h2>Opening Financial Position</h2>
+                                <p>
+                                    Fixed starting budgets for each simulation run.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="run-budget-cards">
+                            <div className="run-budget-card">
+                                <span>Opening Inventory Budget</span>
+                                <h3>
+                                    A${OPENING_INVENTORY_BUDGET.toLocaleString('en-AU', {
+                                        minimumFractionDigits: 2
+                                    })}
+                                </h3>
+                                <p>Maximum budget allocated for opening inventory.</p>
+                            </div>
+
+                            <div className="run-budget-card">
+                                <span>Opening Operating Cash</span>
+                                <h3>
+                                    A${OPENING_OPERATING_CASH.toLocaleString('en-AU', {
+                                        minimumFractionDigits: 2
+                                    })}
+                                </h3>
+                                <p>Starting cash available for supermarket operations.</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <div className="run-setup-section">
                         <div className="run-section-heading">
                             <div>
