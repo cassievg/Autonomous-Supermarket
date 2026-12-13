@@ -17,7 +17,8 @@ const {
 
 const {
     getRunProducts,
-    getRunCustomers
+    getRunCustomers,
+    getRunById
 } = require('../fetches/runs');
 const { DEFAULT_DURATION, BRAIN_EVENTS } = require('../variables/variables');
 
@@ -843,6 +844,532 @@ const getClosingInventoryByCategory = (
     };
 };
 
+const getInventoryAssurance = async (runId) => {
+    const [
+        days,
+        snapshots,
+        movements,
+        lots,
+        transactionItems
+    ] = await Promise.all([
+        getDaysByRun(runId),
+        getInvSnapshotsByRun(runId),
+        getInvMovementsByRun(runId),
+        getInvLotsByRun(runId),
+        getTransactionItemsByRun(runId)
+    ]);
+
+    const exceptions = [];
+
+    const dayZero = days.find(day => day.day_num === 0);
+    const daySixty = days.find(day => day.day_num === 60);
+
+    if (!dayZero || !daySixty) {
+        return {
+            status: 'FAIL',
+            exceptions: ['Opening or closing inventory records are missing.']
+        };
+    }
+
+    const openingSnapshots = snapshots.filter(
+        snapshot => snapshot.day_id === dayZero.id
+    );
+
+    const closingSnapshots = snapshots.filter(
+        snapshot => snapshot.day_id === daySixty.id
+    );
+
+    const openingQty = openingSnapshots.reduce(
+        (total, snapshot) => total + snapshot.closing_qty,
+        0
+    );
+
+    const closingQty = closingSnapshots.reduce(
+        (total, snapshot) => total + snapshot.closing_qty,
+        0
+    );
+
+    if (openingSnapshots.length === 0 || closingSnapshots.length === 0) {
+        exceptions.push('Opening or closing inventory snapshots are missing.');
+    };
+
+    const receivedQty = lots
+        .filter(lot => lot.received_day_id !== dayZero.id)
+        .reduce((total, lot) => total + lot.qty_received, 0);
+
+    const soldMovements = movements.filter(
+        movement => movement.movement_type === 'SOLD'
+    );
+
+    const expiredMovements = movements.filter(
+        movement => movement.movement_type === 'EXPIRED'
+    );
+
+    const soldQty = soldMovements.reduce(
+        (total, movement) => total + Math.abs(movement.qty_change),
+        0
+    );
+
+    const expiredQty = expiredMovements.reduce(
+        (total, movement) => total + Math.abs(movement.qty_change),
+        0
+    );
+
+    const expectedClosingQty =
+        openingQty + receivedQty - soldQty - expiredQty;
+
+    const inventoryReconciled = expectedClosingQty === closingQty;
+
+    if (!inventoryReconciled) {
+        exceptions.push(
+            `Inventory reconciliation mismatch. Expected ${expectedClosingQty} units but found ${closingQty}.`
+        );
+    }
+
+    const negativeSnapshots = snapshots.filter(
+        snapshot => snapshot.closing_qty < 0
+    );
+
+    if (negativeSnapshots.length > 0) {
+        exceptions.push(
+            `${negativeSnapshots.length} inventory snapshots contain negative stock.`
+        );
+    }
+
+    const getLotProductKey = (record) =>
+        `${record.lot_id}-${record.product_id}`;
+
+    const soldByLot = {};
+
+    soldMovements.forEach(movement => {
+        const key = getLotProductKey(movement);
+
+        soldByLot[key] = (soldByLot[key] || 0) +
+            Math.abs(movement.qty_change);
+    });
+
+    const itemsByLot = {};
+
+    transactionItems.forEach(item => {
+        const key = getLotProductKey(item);
+
+        itemsByLot[key] = (itemsByLot[key] || 0) + item.qty;
+    });
+
+    const saleKeys = new Set([
+        ...Object.keys(soldByLot),
+        ...Object.keys(itemsByLot)
+    ]);
+
+    let salesMovementMismatch = false;
+
+    saleKeys.forEach(key => {
+        if ((soldByLot[key] || 0) !== (itemsByLot[key] || 0)) {
+            salesMovementMismatch = true;
+        }
+    });
+
+    if (salesMovementMismatch) {
+        exceptions.push(
+            'Recorded transaction item quantities do not match SOLD inventory movements.'
+        );
+    }
+
+    const lotBalancesValid = lots.every(lot => {
+        const sold = soldByLot[
+            `${lot.id}-${lot.product_id}`
+        ] || 0;
+
+        const expired = expiredMovements
+            .filter(movement => movement.lot_id === lot.id)
+            .reduce(
+                (total, movement) => total + Math.abs(movement.qty_change),
+                0
+            );
+
+        return lot.qty_received - sold - expired === lot.remaining_qty;
+    });
+
+    if (!lotBalancesValid) {
+        exceptions.push(
+            'One or more inventory lots have an inconsistent stock balance.'
+        );
+    }
+
+    return {
+        status: exceptions.length === 0 ? 'PASS' : 'FAIL',
+        opening_qty: openingQty,
+        received_qty: receivedQty,
+        sold_qty: soldQty,
+        expired_qty: expiredQty,
+        expected_closing_qty: expectedClosingQty,
+        closing_qty: closingQty,
+        inventory_reconciled: inventoryReconciled,
+        sales_movement_match: !salesMovementMismatch,
+        lot_balances_valid: lotBalancesValid,
+        negative_snapshot_count: negativeSnapshots.length,
+        exceptions
+    };
+};
+
+const getRevenueAssurance = async (runId) => {
+    const [
+        days,
+        transactions,
+        transactionItems
+    ] = await Promise.all([
+        getDaysByRun(runId),
+        getTransactionsByRun(runId),
+        getTransactionItemsByRun(runId)
+    ]);
+
+    const exceptions = [];
+
+    const operatingDays = days.filter(day => day.day_num > 0);
+
+    const roundMoney = (value) =>
+        Math.round((value + Number.EPSILON) * 100) / 100;
+
+    let dailyRevenueMatch = true;
+    let dailyTransactionCountMatch = true;
+    let dailyUnitsMatch = true;
+
+    const dailyChecks = operatingDays.map(day => {
+        const dayTransactions = transactions.filter(
+            transaction => transaction.day_id === day.id
+        );
+
+        const dayItems = transactionItems.filter(item =>
+            dayTransactions.some(transaction =>
+                transaction.id === item.tx_id
+            )
+        );
+
+        const transactionRevenue = roundMoney(
+            dayTransactions.reduce(
+                (total, transaction) => total + transaction.total_price,
+                0
+            )
+        );
+
+        const transactionCount = dayTransactions.length;
+
+        const unitsSold = dayItems.reduce(
+            (total, item) => total + item.qty,
+            0
+        );
+
+        const revenueMatches =
+            roundMoney(day.total_sales) === transactionRevenue;
+
+        const transactionCountMatches =
+            day.total_transactions === transactionCount;
+
+        const unitsMatch =
+            day.units_sold === unitsSold;
+
+        if (!revenueMatches) {
+            dailyRevenueMatch = false;
+            exceptions.push(
+                `Day ${day.day_num}: daily revenue does not match recorded transaction totals.`
+            );
+        }
+
+        if (!transactionCountMatches) {
+            dailyTransactionCountMatch = false;
+            exceptions.push(
+                `Day ${day.day_num}: transaction count does not match recorded transactions.`
+            );
+        }
+
+        if (!unitsMatch) {
+            dailyUnitsMatch = false;
+            exceptions.push(
+                `Day ${day.day_num}: units sold does not match recorded transaction items.`
+            );
+        }
+
+        return {
+            day_num: day.day_num,
+            daily_revenue: roundMoney(day.total_sales),
+            transaction_revenue: transactionRevenue,
+            transaction_count: transactionCount,
+            recorded_transaction_count: day.total_transactions,
+            units_sold: unitsSold,
+            recorded_units_sold: day.units_sold,
+            revenue_matches: revenueMatches,
+            transaction_count_matches: transactionCountMatches,
+            units_match: unitsMatch
+        };
+    });
+
+    const dailyRevenue = roundMoney(
+        operatingDays.reduce(
+            (total, day) => total + day.total_sales,
+            0
+        )
+    );
+
+    const transactionRevenue = roundMoney(
+        transactions.reduce(
+            (total, transaction) => total + transaction.total_price,
+            0
+        )
+    );
+
+    const totalRevenueMatch =
+        dailyRevenue === transactionRevenue;
+
+    if (!totalRevenueMatch) {
+        exceptions.push(
+            '60-day revenue does not match the sum of recorded transaction totals.'
+        );
+    }
+
+    return {
+        status: exceptions.length === 0 ? 'PASS' : 'FAIL',
+        daily_revenue_match: dailyRevenueMatch,
+        total_revenue_match: totalRevenueMatch,
+        daily_transaction_count_match: dailyTransactionCountMatch,
+        daily_units_match: dailyUnitsMatch,
+        daily_revenue: dailyRevenue,
+        transaction_revenue: transactionRevenue,
+        daily_checks: dailyChecks,
+        exceptions
+    };
+};
+
+const getCashAssurance = async (runId) => {
+    const [
+        run,
+        days,
+        transactions,
+        replenishments,
+        products
+    ] = await Promise.all([
+        getRunById(runId),
+        getDaysByRun(runId),
+        getTransactionsByRun(runId),
+        getReplenishmentsByRun(runId),
+        getRunProducts(runId)
+    ]);
+
+    const exceptions = [];
+
+    if (!run) {
+        return {
+            status: 'FAIL',
+            exceptions: ['Run record not found.']
+        };
+    }
+
+    const dayZero = days.find(day => day.day_num === 0);
+    const operatingDays = days
+        .filter(day => day.day_num > 0)
+        .sort((a, b) => a.day_num - b.day_num);
+
+    if (!dayZero) {
+        return {
+            status: 'FAIL',
+            exceptions: ['Opening cash record is missing.']
+        };
+    }
+
+    const roundMoney = (value) =>
+        Math.round((Number(value) + Number.EPSILON) * 100) / 100;
+
+    const openingCash = roundMoney(run.opening_operating_cash);
+    const dayZeroCash = roundMoney(dayZero.closing_cash);
+
+    const openingCashMatches = openingCash === dayZeroCash;
+
+    if (!openingCashMatches) {
+        exceptions.push(
+            'Day 0 closing cash does not match the run opening operating cash.'
+        );
+    }
+
+    let previousClosingCash = dayZeroCash;
+    let dailyCashMatch = true;
+    let orderAffordabilityMatch = true;
+    let orderCostMatch = true;
+
+    const dailyChecks = operatingDays.map(day => {
+        const dayTransactions = transactions.filter(
+            transaction => transaction.day_id === day.id
+        );
+
+        const dayOrders = replenishments.filter(
+            order => order.order_day_id === day.id
+        );
+
+        const salesRevenue = roundMoney(
+            dayTransactions.reduce(
+                (total, transaction) => total + Number(transaction.total_price),
+                0
+            )
+        );
+
+        const openingDayCash = previousClosingCash;
+        let availableCash = roundMoney(openingDayCash + salesRevenue);
+
+        let replenishmentSpending = 0;
+
+        dayOrders.forEach(order => {
+            const orderCost = roundMoney(order.total_cost);
+            const product = products.find(
+                item => item.product_id === order.product_id
+            );
+
+            if (product) {
+                const expectedCost = roundMoney(
+                    Number(product.unit_cost) * Number(order.qty_ordered)
+                );
+
+                if (orderCost !== expectedCost) {
+                    orderCostMatch = false;
+                    exceptions.push(
+                        `Order ${order.id}: recorded cost does not match product unit cost multiplied by ordered quantity.`
+                    );
+                }
+            } else {
+                orderCostMatch = false;
+                exceptions.push(
+                    `Order ${order.id}: product is missing from the run product snapshot.`
+                );
+            }
+
+            if (orderCost > availableCash) {
+                orderAffordabilityMatch = false;
+                exceptions.push(
+                    `Order ${order.id}: replenishment spending exceeded available cash.`
+                );
+            }
+
+            availableCash = roundMoney(availableCash - orderCost);
+            replenishmentSpending = roundMoney(
+                replenishmentSpending + orderCost
+            );
+        });
+
+        const expectedClosingCash = roundMoney(
+            openingDayCash + salesRevenue - replenishmentSpending
+        );
+
+        const actualClosingCash = roundMoney(day.closing_cash);
+
+        const cashMatches = expectedClosingCash === actualClosingCash;
+
+        if (!cashMatches) {
+            dailyCashMatch = false;
+            exceptions.push(
+                `Day ${day.day_num}: closing cash does not match opening cash + sales - replenishment spending.`
+            );
+        }
+
+        previousClosingCash = actualClosingCash;
+
+        return {
+            day_num: day.day_num,
+            opening_cash: openingDayCash,
+            sales_revenue: salesRevenue,
+            replenishment_spending: replenishmentSpending,
+            expected_closing_cash: expectedClosingCash,
+            actual_closing_cash: actualClosingCash,
+            cash_matches: cashMatches
+        };
+    });
+
+    const finalDay = operatingDays.find(day => day.day_num === 60);
+
+    return {
+        status: exceptions.length === 0 ? 'PASS' : 'FAIL',
+        opening_cash: openingCash,
+        day_zero_cash: dayZeroCash,
+        closing_cash: finalDay ? roundMoney(finalDay.closing_cash) : null,
+        opening_cash_matches: openingCashMatches,
+        daily_cash_match: dailyCashMatch,
+        order_affordability_match: orderAffordabilityMatch,
+        order_cost_match: orderCostMatch,
+        daily_checks: dailyChecks,
+        exceptions
+    };
+};
+
+const getHistoryAssurance = async (runId) => {
+    const [
+        days,
+        transactions,
+        transactionItems,
+        snapshots,
+        movements,
+        lots,
+        replenishments,
+        brainEvents,
+        unmetDemand
+    ] = await Promise.all([
+        getDaysByRun(runId),
+        getTransactionsByRun(runId),
+        getTransactionItemsByRun(runId),
+        getInvSnapshotsByRun(runId),
+        getInvMovementsByRun(runId),
+        getInvLotsByRun(runId),
+        getReplenishmentsByRun(runId),
+        getBrainEventsByRun(runId),
+        getUnmetDemandByRun(runId)
+    ]);
+
+    const exceptions = [];
+
+    const operatingDays = days.filter(day => day.day_num > 0);
+    const dayZero = days.find(day => day.day_num === 0);
+
+    const retainedDays = operatingDays.length;
+    const daysComplete = retainedDays === 60 &&
+        dayZero !== undefined;
+
+    if (!daysComplete) {
+        exceptions.push(
+            `Expected Day 0 and 60 operating days, but found Day 0: ${dayZero ? 'Yes' : 'No'}, operating days: ${retainedDays}/60.`
+        );
+    }
+
+    const expectedDayNums = Array.from(
+        { length: 61 },
+        (_, index) => index
+    );
+
+    const missingDays = expectedDayNums.filter(
+        dayNum => !days.some(day => day.day_num === dayNum)
+    );
+
+    if (missingDays.length > 0) {
+        exceptions.push(
+            `Missing day records: ${missingDays.join(', ')}.`
+        );
+    }
+
+    return {
+        status: exceptions.length === 0 ? 'PASS' : 'FAIL',
+        run_id: runId,
+        retained_days: retainedDays,
+        expected_days: 60,
+        day_zero_retained: Boolean(dayZero),
+        days_complete: daysComplete,
+        record_counts: {
+            transactions: transactions.length,
+            transaction_items: transactionItems.length,
+            inventory_snapshots: snapshots.length,
+            inventory_movements: movements.length,
+            inventory_lots: lots.length,
+            replenishments: replenishments.length,
+            brain_events: brainEvents.length,
+            unmet_demand: unmetDemand.length
+        },
+        exceptions
+    };
+};
+
 const getRunReportData = async (runId) => {
     const [
         business,
@@ -1117,7 +1644,58 @@ const getInvReportData = async (runId) => {
 };
 
 const getAssuranceReportData = async (runId) => {
-    
+    const [
+        run,
+        history,
+        inventory,
+        revenue,
+        cash
+    ] = await Promise.all([
+        getRunById(runId),
+        getHistoryAssurance(runId),
+        getInventoryAssurance(runId),
+        getRevenueAssurance(runId),
+        getCashAssurance(runId)
+    ]);
+
+    if (!run) {
+        return {
+            status: 'FAIL',
+            run_id: runId,
+            exceptions: ['Submitted run could not be found.']
+        };
+    }
+
+    const exceptions = [];
+
+    if (run.status !== 'COMPLETED') {
+        exceptions.push(
+            `Run status is ${run.status}, not COMPLETED.`
+        );
+    }
+
+    const sections = {
+        history,
+        inventory,
+        revenue,
+        cash
+    };
+
+    Object.entries(sections).forEach(([section, result]) => {
+        if (result.status === 'FAIL') {
+            exceptions.push(
+                `${section.toUpperCase()} assurance failed.`
+            );
+        }
+    });
+
+    return {
+        status: exceptions.length === 0 ? 'PASS' : 'FAIL',
+        run_id: runId,
+        run_status: run.status,
+        sections,
+        exceptions
+    };    
 };
 
 module.exports = {

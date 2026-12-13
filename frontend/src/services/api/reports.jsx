@@ -20,9 +20,15 @@ const updReport = async (id, details) => {
     return res.data;
 };
 
+const getDailyReport = async (runId, dayNum) => {
+    const res = await instance.get(`/daily-reports/run/${runId}/day/${dayNum}`);
+    return res.data;
+};
+
 export {
     getReportsByRun,
     getReportById,
     createReport,
-    updReport
+    updReport,
+    getDailyReport
 };

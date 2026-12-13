@@ -13,7 +13,6 @@ const {
     expireInvLot,
     createDay,
     createTransaction,
-    createTransactionItem,
     getInvSnapshotsByRunAndDay,
     createInvSnapshot,
     removeFromLot,
@@ -22,12 +21,15 @@ const {
     updateDay,
     saveUnmetDemand,
     getProductSalesByRunAndDayRange,
-    getSlowMoverProductsByRun
+    getSlowMoverProductsByRun,
+    getTotalRemainingQtyByProduct,
+    getOutstandingOrdersByProduct,
+    createInvMovements,
+    createTransactionItems,
+    createInvSnapshots
 } = require('../../services/fetches/dailies');
 
 const {
-    getRunProductById,
-    getRunCustomers,
     getRunBrainRules
 } = require('../../services/fetches/runs');
 
@@ -65,13 +67,7 @@ const { prepareInventory } = require('../../services/helpers/basketHelper');
 const { calcClosingInvVal } = require('../../services/calculations/invCalc');
 const { calcPriceAndCogs } = require('../../services/calculations/basketCalc');
 
-const PRODUCT_QTY = Object.freeze({
-    [MISSION.URGENT_REPLENISHMENT]: [1, 4],
-    [MISSION.MEAL_FOR_TONIGHT]: [1, 3],
-    [MISSION.GRAB_AND_GO_MEAL]: [1, 2],
-    [MISSION.QUICK_TOPUP]: [1, 3],
-    [MISSION.IMPULSE_SNACK]: [1, 2]
-});
+const { PRODUCT_QTY } = require('../../services/variables/variables');
 
 const startDay = async (runId, dayNum) => {
     if (!Number.isInteger(dayNum) || dayNum < 1 || dayNum > DEFAULT_DURATION) {
@@ -127,21 +123,39 @@ const getTotalRemainingQty = async (runId, productId) => {
     return result.total_qty;
 };
 
-const receiveDeliveries = async (runId, dayNum, dayId, getTimestamp) => {
-    const deliveries = await getReplenishmentsByDeliveryDay(runId, dayNum);
+const receiveDeliveries = async (runId, dayNum, dayId, getTimestamp, productLookup) => {
+    const [
+        deliveries,
+        inventoryTotals
+    ] = await Promise.all([
+        getReplenishmentsByDeliveryDay(runId, dayNum),
+        getTotalRemainingQtyByProduct(runId)
+    ]);
+
+    const inventoryLookup = new Map(
+        inventoryTotals.map(item => [
+            item.product_id,
+            item.total_remaining_qty
+        ])
+    );
 
     for (const delivery of deliveries) {
         if (delivery.status === 'RECEIVED') continue;
 
         const timestamp = getTimestamp();
 
-        const product = await getRunProductById(runId, delivery.product_id);
+        const product = productLookup.get(delivery.product_id);
 
         if (!product) {
             throw new Error(
                 `Product ${delivery.product_id} not found in run ${runId}.`
             );
         }
+
+        const previousQty =
+            inventoryLookup.get(delivery.product_id) || 0;
+
+        const newQty = previousQty + delivery.qty_ordered;
 
         const lot = {
             product_id: product.product_id,
@@ -153,72 +167,85 @@ const receiveDeliveries = async (runId, dayNum, dayId, getTimestamp) => {
             remaining_qty: delivery.qty_ordered
         };
 
-        const previousQty = await getTotalRemainingQty(
-            runId,
-            delivery.product_id
-        );
-
-        const newQty = previousQty + delivery.qty_ordered;
-
         const brainEvent = {
-            timestamp: timestamp,
+            timestamp,
             product_id: delivery.product_id,
             event: BRAIN_EVENTS.RESTOCK,
             action: BRAIN_ACTIONS.RESTOCK,
             outcome_message: `${product.name} RESTOCKED: ${previousQty} -> ${newQty} UNITS`
         };
 
-        await createInvLot(runId, lot);
+        const result = await createInvLot(runId, lot);
+
+        await createInvMovement(dayId, {
+            timestamp,
+            product_id: delivery.product_id,
+            lot_id: result.id,
+            movement_type: 'RECEIVED',
+            qty_change: delivery.qty_ordered
+        });
+
         await receiveReplenishment(delivery.id, dayId);
         await createBrainEvent(dayId, brainEvent);
+
+        inventoryLookup.set(delivery.product_id, newQty);
     }
 };
 
-const handleExpiry = async (runId, dayNum, dayId, getTimestamp) => {
-    const expiries = await getInvLotsExpiringByDay(runId, dayNum);
+const handleExpiry = async (runId, dayNum, dayId, getTimestamp, productLookup) => {
+    const [
+        expiries,
+        inventoryTotals
+    ] = await Promise.all([
+        getInvLotsExpiringByDay(runId, dayNum),
+        getTotalRemainingQtyByProduct(runId)
+    ]);
+
+    const inventoryLookup = new Map(
+        inventoryTotals.map(item => [
+            item.product_id,
+            item.total_remaining_qty
+        ])
+    );
 
     let totalWriteOff = 0;
 
     for (const expiry of expiries) {
-        // Nothing left to expire.
         if (expiry.remaining_qty <= 0) {
             await expireInvLot(expiry.id);
             continue;
-        };
+        }
 
         const timestamp = getTimestamp();
 
-        const product = await getRunProductById(
-            runId,
-            expiry.product_id
-        );
+        const product = productLookup.get(expiry.product_id);
 
         if (!product) {
             throw new Error(
                 `Product ${expiry.product_id} not found in run ${runId}.`
             );
-        };
+        }
 
-        const writeOffValue = product.unit_cost * expiry.remaining_qty;
+        const writeOffValue =
+            product.unit_cost * expiry.remaining_qty;
+
         totalWriteOff += writeOffValue;
 
+        const previousQty =
+            inventoryLookup.get(expiry.product_id) || 0;
+
+        const newQty = previousQty - expiry.remaining_qty;
+
         const invMovement = {
-            timestamp: timestamp,
+            timestamp,
             product_id: expiry.product_id,
             lot_id: expiry.id,
             movement_type: MOVEMENT_TYPES.EXPIRED,
             qty_change: -expiry.remaining_qty
         };
 
-        const previousQty = await getTotalRemainingQty(
-            runId,
-            expiry.product_id
-        );
-
-        const newQty = previousQty - expiry.remaining_qty;
-
         const brainEvent = {
-            timestamp: timestamp,
+            timestamp,
             product_id: expiry.product_id,
             event: BRAIN_EVENTS.SPOILAGE,
             action: BRAIN_ACTIONS.SPOILAGE,
@@ -228,25 +255,23 @@ const handleExpiry = async (runId, dayNum, dayId, getTimestamp) => {
         await expireInvLot(expiry.id);
         await createInvMovement(dayId, invMovement);
         await createBrainEvent(dayId, brainEvent);
-    };
+
+        inventoryLookup.set(expiry.product_id, newQty);
+    }
 
     return totalWriteOff;
 };
 
-const genCusts = async (runId, dayName) => {
-    const customers = await getRunCustomers(runId);
-
+const genCusts = async (customers, dayName) => {
     const visitors = customers
         .filter(customer => {
-            const shouldVisit = shouldCustomerVisit(customer, dayName);
-
-            return shouldVisit;
+            return shouldCustomerVisit(customer, dayName);
         })
         .map(customer => ({
             ...customer,
             timestamp: getArrivalTime(customer.active_period)
         }));
-        
+
     return visitors.sort((a, b) =>
         a.timestamp.localeCompare(b.timestamp)
     );
@@ -325,7 +350,7 @@ const genBaskets = async (customers, inv) => {
     };
 };
 
-const genTx = async (runId, dayId, baskets) => {
+const genTx = async (runId, dayId, baskets, productLookup) => {
     const txResults = {
         unitsSold: 0,
         totalTransactions: 0,
@@ -336,9 +361,9 @@ const genTx = async (runId, dayId, baskets) => {
     for (const basket of baskets) {
         if (basket.basket.length === 0) continue;
 
-        const calculatedBasket = await calcPriceAndCogs(
-            runId,
-            basket.basket
+        const calculatedBasket = calcPriceAndCogs(
+            basket.basket,
+            productLookup
         );
 
         let total_price = 0;
@@ -361,9 +386,11 @@ const genTx = async (runId, dayId, baskets) => {
 
         const txId = tx.id;
 
+        const txItems = [];
+
         for (const basketItem of calculatedBasket) {
             for (const allocation of basketItem.allocations) {
-                await createTransactionItem(txId, {
+                txItems.push({
                     lot_id: allocation.lot_id,
                     product_id: basketItem.product_id,
                     qty: allocation.qty,
@@ -375,6 +402,8 @@ const genTx = async (runId, dayId, baskets) => {
             };
         };
 
+        await createTransactionItems(txId, txItems);
+
         txResults.totalTransactions++;
         txResults.totalSales += total_price;
         txResults.cogs += total_cogs;
@@ -384,12 +413,12 @@ const genTx = async (runId, dayId, baskets) => {
 };
 
 const updInv = async (dayId, baskets) => {
+    const movements = [];
+
     for (const basket of baskets) {
         for (const basketItem of basket.basket) {
             for (const invAllo of basketItem.allocations) {
-                if (invAllo.qty <= 0) {
-                    continue;
-                };
+                if (invAllo.qty <= 0) continue;
 
                 const result = await removeFromLot(
                     invAllo.lot_id,
@@ -402,53 +431,58 @@ const updInv = async (dayId, baskets) => {
                     );
                 }
 
-                await createInvMovement(dayId, {
+                movements.push({
+                    day_id: dayId,
                     timestamp: basket.timestamp,
                     product_id: basketItem.product_id,
                     lot_id: invAllo.lot_id,
                     movement_type: MOVEMENT_TYPES.SOLD,
                     qty_change: -invAllo.qty
                 });
-            }
-        }
-    }
+            };
+        };
+    };
+
+    if (movements.length > 0) {
+        await createInvMovements(movements);
+    };
 };
 
-const getOutstandingOrderQty = async (runId, productId) => {
-    const result = await dbGet(
-        dailiesDb,
-        `SELECT COALESCE(SUM(r.qty_ordered), 0) AS outstanding_qty
-        FROM replenishes r
-        JOIN days d ON r.order_day_id = d.id
-        WHERE d.run_id = ?
-            AND r.product_id = ?
-            AND r.status = ?`,
-        [
-            runId,
-            productId,
-            REPLENISHMENT_STATUSES.ORDERED
-        ]
-    );
-
-    return result.outstanding_qty;
-};
-
-const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getTimestamp) => {
+const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getTimestamp, productLookup) => {
     const timestamp = getTimestamp();
 
-    const invSnapshots = await getInvSnapshotsByRunAndDay(runId, dayNum);
-    const brainRule = await getRunBrainRules(runId);
+    const [
+        invSnapshots,
+        brainRule,
+        outstandingOrders,
+        existingSlowMovers
+    ] = await Promise.all([
+        getInvSnapshotsByRunAndDay(runId, dayNum),
+        getRunBrainRules(runId),
+        getOutstandingOrdersByProduct(runId),
+        getSlowMoverProductsByRun(runId)
+    ]);
 
-    console.log({
-        slowMoverDays: brainRule.slow_mover_days,
-        slowMoverCover: brainRule.slow_mover_cover
-    });
+    const slowMoverIds = new Set(
+        existingSlowMovers.map(item => item.product_id)
+    );
 
     const slowMoverDays = brainRule.slow_mover_days;
     const slowMoverCover = brainRule.slow_mover_cover;
 
-    const windowStart = Math.max(1, dayNum - slowMoverDays + 1);
+    const windowStart = Math.max(
+        1,
+        dayNum - slowMoverDays + 1
+    );
+
     const observedDays = dayNum - windowStart + 1;
+
+    const outstandingLookup = new Map(
+        outstandingOrders.map(item => [
+            item.product_id,
+            item.outstanding_qty
+        ])
+    );
 
     const recentSales = await getProductSalesByRunAndDayRange(
         runId,
@@ -489,23 +523,15 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
 
     const replenishmentResults = new Map();
 
-    const existingSlowMovers = await getSlowMoverProductsByRun(runId);
-
-    const slowMoverIds = new Set(
-        existingSlowMovers.map(item => item.product_id)
-    );
-
     for (const inv of invSnapshots) {
-        const product = await getRunProductById(runId, inv.product_id);
+        const product = productLookup.get(inv.product_id);
 
         if (!product) {
             throw new Error(`Product ${inv.product_id} not found.`);
         };
 
-        const outstandingQty = await getOutstandingOrderQty(
-            runId,
-            inv.product_id
-        );
+        const outstandingQty =
+            outstandingLookup.get(inv.product_id) || 0;
 
         const inventoryPosition = inv.closing_qty + outstandingQty;
 
@@ -518,22 +544,10 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
 
         const stockout = stockouts.get(inv.product_id);
 
-        console.log({
-            product: product.name,
-            closingQty: inv.closing_qty,
-            outstandingQty,
-            inventoryPosition,
-            unitsSold,
-            observedDays,
-            salesVelocity,
-            stockCover,
-            slowMoverCover,
-            isStockout: !!stockout
-        });
-
         if (stockout) {
             replenishmentResults.set(inv.product_id, {
                 ...stockout,
+                productName: product.name,
                 outstandingQty,
                 qtyToOrder: 0,
                 actualQty: 0
@@ -570,7 +584,6 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
             slowMoverIds.add(inv.product_id);
         };
 
-        // Check whether replenishment is required.
         if (inventoryPosition <= minStock) {
             const normalQtyToOrder = Math.max(
                 0,
@@ -579,7 +592,6 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
 
             let qtyToOrder = normalQtyToOrder;
 
-            // Suspend replenishment for slow-moving products.
             if (isSlowMover) {
                 qtyToOrder = 0;
             };
@@ -653,15 +665,8 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
         };
     };
 
-    // Record stockout responses.
     for (const [productId, result] of replenishmentResults) {
-        const product = await getRunProductById(runId, productId);
-
-        if (!product) {
-            throw new Error(`Product ${productId} not found.`);
-        };
-
-        let outcomeMessage = BRAIN_OUTCOME.STOCKOUT(product.name);
+        let outcomeMessage = BRAIN_OUTCOME.STOCKOUT(result.productName);
 
         if (result.outstandingQty > 0 && result.actualQty > 0) {
             outcomeMessage += ` ${result.outstandingQty} UNITS ALREADY ON ORDER; ${result.actualQty} ADDITIONAL UNITS ORDERED.`;
@@ -688,7 +693,6 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
         await createBrainEvent(dayId, brainEvent);
     };
 
-    // Check for products approaching expiry.
     const expiringLots = await getLotsCloseToExpiry(
         runId,
         dayNum,
@@ -696,7 +700,7 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
     );
 
     for (const lot of expiringLots) {
-        const product = await getRunProductById(runId, lot.product_id);
+        const product = productLookup.get(lot.product_id);
 
         if (!product) {
             throw new Error(`Product ${lot.product_id} not found.`);
@@ -718,22 +722,23 @@ const checkStock = async (runId, dayId, dayNum, availableCash, unmetDemand, getT
     return closingCash;
 };
 
-const runDay = async (runId, dayNum) => {
+const runDay = async (runId, dayNum, customers, productLookup) => {
     const getTimestamp = createDailyTimestampGenerator();
 
     const { dayId, weekday, openingCash } = await startDay(runId, dayNum);
 
-    await receiveDeliveries(runId, dayNum, dayId, getTimestamp);
+    await receiveDeliveries(runId, dayNum, dayId, getTimestamp, productLookup);
     const writeOff = await handleExpiry(
         runId,
         dayNum,
         dayId,
-        getTimestamp
+        getTimestamp,
+        productLookup
     );
 
     const inv = await prepareInventory(runId, dayNum);
 
-    const visitors = await genCusts(runId, weekday);
+    const visitors = await genCusts(customers, weekday);
     
     const {
         baskets: customerBaskets,
@@ -742,7 +747,7 @@ const runDay = async (runId, dayNum) => {
 
     await saveUnmetDemand(dayId, unmetDemand);
 
-    const txResults = await genTx(runId, dayId, customerBaskets);
+    const txResults = await genTx(runId, dayId, customerBaskets, productLookup);
     await updInv(dayId, customerBaskets);
  
     const closingInvVal = calcClosingInvVal(inv);
@@ -760,17 +765,19 @@ const runDay = async (runId, dayNum) => {
         };
     };
 
-    for (const item of inv) {
+    const snapshots = inv.map(item => {
         const productId = item.product.product_id;
         const closingQty = item.availableQty;
 
-        await createInvSnapshot(dayId, {
+        return {
             product_id: productId,
             closing_qty: closingQty,
             closing_val: closingQty * item.product.unit_cost,
             units_sold_today: soldByProduct.get(productId) || 0
-        });
-    };
+        };
+    });
+
+    await createInvSnapshots(dayId, snapshots);
 
     const availableCash = openingCash + txResults.totalSales;
 
@@ -780,7 +787,8 @@ const runDay = async (runId, dayNum) => {
         dayNum,
         availableCash,
         unmetDemand,
-        getTimestamp
+        getTimestamp,
+        productLookup
     );
 
     const dailyResults = {

@@ -1,0 +1,309 @@
+
+/* ==============================
+   PAGE LAYOUT
+============================== */
+
+.run-creation {
+    min-height: 100vh;
+    padding: 2rem;
+    background: #f5f6fa;
+    color: #252a34;
+}
+
+.run-page-header {
+    margin: 1.5rem 0 2rem;
+}
+
+.run-page-header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #252a34;
+}
+
+.run-page-header p {
+    margin: 0.5rem 0 0;
+    color: #737b89;
+    font-size: 0.95rem;
+}
+
+.run-back-button {
+    padding: 0.55rem 1rem;
+    background: #ffffff;
+    color: #414957;
+    border: 1px solid #dfe3e9;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    transition: background 0.2s ease;
+}
+
+.run-back-button:hover {
+    background: #eef0f4;
+}
+
+/* ==============================
+   SETUP SECTIONS
+============================== */
+
+.run-setup-section {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.run-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.run-section-heading h2 {
+    margin: 0;
+    color: #252a34;
+    font-size: 1.15rem;
+    font-weight: 650;
+}
+
+.run-section-heading p {
+    margin: 0.4rem 0 0;
+    color: #737b89;
+    font-size: 0.875rem;
+}
+
+/* ==============================
+   ACTION BUTTONS
+============================== */
+
+.run-action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.run-action-buttons button,
+.run-save-button {
+    padding: 0.6rem 1rem;
+    background: #ffffff;
+    color: #414957;
+    border: 1px solid #dfe3e9;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.run-action-buttons button:hover {
+    background: #f1f3f7;
+    border-color: #c5cbd5;
+}
+
+.run-save-button {
+    margin-top: 1rem;
+    background: #26364a;
+    color: #ffffff;
+    border-color: #26364a;
+}
+
+.run-save-button:hover {
+    background: #354a63;
+}
+
+/* ==============================
+   PRODUCT TABLE
+============================== */
+
+.run-table-paper {
+    height: 550px;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    box-shadow: none !important;
+}
+
+.run-table-paper .MuiDataGrid-root {
+    border: none;
+    color: #414957;
+    font-size: 0.875rem;
+}
+
+.run-table-paper .MuiDataGrid-columnHeaders {
+    background: #f5f6fa;
+    color: #414957;
+    font-weight: 600;
+}
+
+.run-table-paper .MuiDataGrid-columnHeaderTitle {
+    font-weight: 600;
+}
+
+.run-table-paper .MuiDataGrid-cell:focus,
+.run-table-paper .MuiDataGrid-cell:focus-within,
+.run-table-paper .MuiDataGrid-columnHeader:focus,
+.run-table-paper .MuiDataGrid-columnHeader:focus-within {
+    outline: none;
+}
+
+.run-table-paper .MuiDataGrid-row:hover {
+    background: #f7f8fb;
+}
+
+.run-table-paper .MuiDataGrid-footerContainer {
+    border-top: 1px solid #e5e7eb;
+}
+
+/* ==============================
+   SEARCH FIELD
+============================== */
+
+.run-creation .MuiTextField-root {
+    max-width: 100%;
+}
+
+.run-creation .MuiOutlinedInput-root {
+    border-radius: 7px;
+}
+
+.run-creation .MuiInputLabel-root {
+    color: #737b89;
+}
+
+/* ==============================
+   BRAIN RULE FIELDS
+============================== */
+
+.brain-rule-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.brain-rule-fields .MuiTextField-root {
+    width: 100%;
+}
+
+.brain-rule-fields .MuiOutlinedInput-root {
+    background: #ffffff;
+    border-radius: 7px;
+}
+
+.brain-rule-fields .MuiFormHelperText-root {
+    color: #858d99;
+    line-height: 1.4;
+}
+
+/* ==============================
+   PRODUCT DIALOG
+============================== */
+
+.run-product-dialog .MuiDialog-paper {
+    border-radius: 12px;
+}
+
+.run-product-dialog .MuiDialogTitle-root {
+    padding: 1.5rem 1.5rem 0.75rem;
+    color: #252a34;
+    font-size: 1.25rem;
+    font-weight: 650;
+}
+
+.run-product-dialog .MuiDialogContent-root {
+    padding-top: 0.5rem !important;
+}
+
+.run-product-dialog .MuiOutlinedInput-root {
+    border-radius: 7px;
+}
+
+.run-product-dialog .MuiDialogActions-root {
+    padding: 1rem 1.5rem 1.25rem;
+}
+
+.run-product-dialog .run-product-note {
+    margin: 0 1.5rem 1.25rem;
+    width: calc(100% - 3rem);
+}
+
+/* ==============================
+   RUN INITIALIZATION
+============================== */
+
+.run-submit-button {
+    display: block;
+    width: 100%;
+    margin-top: 1.5rem;
+    padding: 0.95rem 1.25rem;
+    background: #26364a;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    font-weight: 600;
+    transition: background 0.2s ease;
+}
+
+.run-submit-button:hover:not(:disabled) {
+    background: #354a63;
+}
+
+.run-submit-button:disabled {
+    background: #aab2bd;
+    cursor: not-allowed;
+}
+
+/* ==============================
+   RESPONSIVE
+============================== */
+
+@media (max-width: 768px) {
+    .run-creation {
+        padding: 1rem;
+    }
+
+    .run-setup-section {
+        padding: 1rem;
+    }
+
+    .run-section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .run-action-buttons {
+        width: 100%;
+    }
+
+    .run-action-buttons button {
+        flex: 1;
+    }
+
+    .brain-rule-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .run-table-paper {
+        height: 480px;
+    }
+}
+
+@media (max-width: 480px) {
+    .run-page-header h1 {
+        font-size: 1.5rem;
+    }
+
+    .run-action-buttons {
+        flex-direction: column;
+    }
+
+    .run-action-buttons button {
+        width: 100%;
+    }
+}

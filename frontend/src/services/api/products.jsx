@@ -30,23 +30,11 @@ const createProduct = async (details) => {
     return res.data;
 };
 
-const updProduct = async (details) => {
-    const res = await instance.put(`/products/${details.id}`, details);
-    return res.data;
-};
-
-const delProduct = async (id) => {
-    const res = await instance.delete(`/products/${id}`);
-    return res.data;
-};
-
 export {
     getCategories,
     getCategoryById,
     getProducts,
     getDefaultProducts,
     getProductById,
-    createProduct,
-    updProduct,
-    delProduct
+    createProduct
 };

@@ -1,0 +1,33 @@
+
+.model-declaration {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.md-section {
+    padding: 1.5rem;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+}
+
+.md-section h3 {
+    margin: 0 0 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    color: #252a34;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.md-section p {
+    margin: 0;
+    color: #555d6b;
+    font-size: 0.925rem;
+    line-height: 1.75;
+}
+
+.md-section p + p {
+    margin-top: 1rem;
+}

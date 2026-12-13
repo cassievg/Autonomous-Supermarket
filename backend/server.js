@@ -11,15 +11,11 @@ const { customerRouter } = require('./routes/customers');
 const { productRouter, categoryRouter } = require('./routes/products');
 const { runRouter } = require('./routes/runs');
 const {
-    dayRouter,
-    txRouter,
-    invRouter,
-    replenishesRouter,
-    brainEventRouter
+    invRouter
 } = require('./routes/dailies');
 
 const { dbCreate } = require('./db/init');
-const { reportsRouter } = require('./routes/reports');
+const { reportsRouter, dailyRepsRouter } = require('./routes/reports');
 
 const app = express();
 
@@ -38,14 +34,11 @@ app.use('/api/customers', customerRouter);
 app.use('/api/products', productRouter);
 app.use('/api/categories', categoryRouter);
 app.use('/api/inventory', invRouter);
+
 app.use('/api/reports', reportsRouter);
+app.use('/api/daily-reports', dailyRepsRouter);
 
 app.use('/api/runs', runRouter);
-
-app.use('/api', dayRouter);
-app.use('/api', txRouter);
-app.use('/api', replenishesRouter);
-app.use('/api', brainEventRouter);
 
 app.use('/api', (req, res) => {
     res.status(404).json({ error: 'Route not found.' });

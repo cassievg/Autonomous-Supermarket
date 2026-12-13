@@ -1,7 +1,7 @@
 const { dailiesDb } = require('../../db/dailyData');
 const { runsDb } = require('../../db/simRuns');
 const { dbAll, dbGet, dbRun, existsInDb } = require('../../db/dbHandler');
-const { BRAIN_EVENTS } = require('../variables/variables');
+const { BRAIN_EVENTS, REPLENISHMENT_STATUSES } = require('../variables/variables');
 
 const getDayId = async (runId, dayNum) => {
     const day = await dbGet(
@@ -292,6 +292,40 @@ const createTransactionItem = async (txId, details) => {
     );
 };
 
+const createTransactionItems = async (txId, items) => {
+    if (items.length === 0) return;
+
+    const placeholders = items
+        .map(() => '(?, ?, ?, ?, ?, ?, ?, ?)')
+        .join(', ');
+
+    const params = items.flatMap(item => [
+        txId,
+        item.lot_id,
+        item.product_id,
+        item.qty,
+        item.unit_price,
+        item.unit_cost,
+        item.line_price,
+        item.line_cogs
+    ]);
+
+    return await dbRun(
+        dailiesDb,
+        `INSERT INTO txItems (
+            tx_id,
+            lot_id,
+            product_id,
+            qty,
+            unit_price,
+            unit_cost,
+            line_price,
+            line_cogs
+        ) VALUES ${placeholders}`,
+        params
+    );
+};
+
 const getInvSnapshotsByRun = async (runId) => {
     return await dbAll(
         dailiesDb,
@@ -341,6 +375,42 @@ const createInvSnapshot = async (dayId, details) => {
             details.units_sold_today
         ]
     );
+};
+
+const createInvSnapshots = async (dayId, snapshots) => {
+    const batchSize = 100;
+
+    for (let i = 0; i < snapshots.length; i += batchSize) {
+        const batch = snapshots.slice(i, i + batchSize);
+
+        const placeholders = batch
+            .map(() => '(?, ?, ?, ?, ?)')
+            .join(', ');
+
+        const values = [];
+
+        for (const snapshot of batch) {
+            values.push(
+                dayId,
+                snapshot.product_id,
+                snapshot.closing_qty,
+                snapshot.closing_val,
+                snapshot.units_sold_today
+            );
+        };
+
+        await dbRun(
+            dailiesDb,
+            `INSERT INTO invSnapshots (
+                day_id,
+                product_id,
+                closing_qty,
+                closing_val,
+                units_sold_today
+            ) VALUES ${placeholders}`,
+            values
+        );
+    };
 };
 
 const getInvMovementsByRun = async (runId) => {
@@ -419,6 +489,32 @@ const createInvMovement = async (dayId, details) => {
             details.movement_type,
             details.qty_change
         ]
+    );
+};
+
+const createInvMovements = async (movements) => {
+    const placeholders = movements.map(() => '(?, ?, ?, ?, ?, ?)').join(', ');
+
+    const params = movements.flatMap(movement => [
+        movement.day_id,
+        movement.timestamp.trim(),
+        movement.product_id,
+        movement.lot_id,
+        movement.movement_type,
+        movement.qty_change
+    ]);
+
+    return await dbRun(
+        dailiesDb,
+        `INSERT INTO invMovements (
+            day_id,
+            timestamp,
+            product_id,
+            lot_id,
+            movement_type,
+            qty_change
+        ) VALUES ${placeholders}`,
+        params
     );
 };
 
@@ -724,6 +820,21 @@ const getUnmetDemandByRun = async (runId) => {
     );
 };
 
+const getUnmetDemandByRunAndDay = async (runId, dayNum) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT
+            ud.*,
+            d.day_num
+        FROM unmetDemand ud
+        JOIN days d ON d.id = ud.day_id
+        WHERE d.run_id = ?
+            AND d.day_num = ?
+        ORDER BY ud.id ASC`,
+        [runId, dayNum]
+    );
+};
+
 const getProductSalesByRunAndDayRange = async (
     runId,
     startDayNum,
@@ -756,6 +867,34 @@ const getSlowMoverProductsByRun = async (runId) => {
     );
 };
 
+const getOutstandingOrdersByProduct = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT
+            r.product_id,
+            COALESCE(SUM(r.qty_ordered), 0) AS outstanding_qty
+        FROM replenishes r
+        JOIN days d ON d.id = r.order_day_id
+        WHERE d.run_id = ?
+            AND r.status = ?
+        GROUP BY r.product_id`,
+        [runId, REPLENISHMENT_STATUSES.ORDERED]
+    );
+};
+
+const getTotalRemainingQtyByProduct = async (runId) => {
+    return await dbAll(
+        dailiesDb,
+        `SELECT
+            product_id,
+            COALESCE(SUM(remaining_qty), 0) AS total_remaining_qty
+        FROM invLots
+        WHERE run_id = ?
+        GROUP BY product_id`,
+        [runId]
+    );
+};
+
 module.exports = {
     getDayId,
     getDayRunId,
@@ -780,16 +919,19 @@ module.exports = {
     getTransactionItemsByRun,
     createTransaction,
     createTransactionItem,
+    createTransactionItems,
     getInvSnapshotsByRun,
     getInvSnapshotsByDay,
     getInvSnapshotsByRunAndDay,
     createInvSnapshot,
+    createInvSnapshots,
     getInvMovementsByRun,
     getInvMovementsByDay,
     getInvMovementsByRunAndDay,
     getExpiredByRun,
     getExpiredByRunAndDay,
     createInvMovement,
+    createInvMovements,
     getInvLotsByRun,
     getInvLotById,
     getInvLotsReceivedByDay,
@@ -813,6 +955,9 @@ module.exports = {
     getClosingCashByRun,
     saveUnmetDemand,
     getUnmetDemandByRun,
+    getUnmetDemandByRunAndDay,
     getProductSalesByRunAndDayRange,
-    getSlowMoverProductsByRun
+    getSlowMoverProductsByRun,
+    getOutstandingOrdersByProduct,
+    getTotalRemainingQtyByProduct
 };

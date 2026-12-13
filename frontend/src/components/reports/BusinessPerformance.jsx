@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 
 import StatCard from '../visualization/StatCard';
-import DataTable, { AutoTable } from './DataTable';
+import DataTable, { AutoTable } from '../visualization/DataTable';
 import LineChart from '../visualization/LineChart';
 import {
     fmtMoney,
@@ -12,10 +12,9 @@ import {
 } from '../../utils/format';
 
 import './report.css';
+import './BusinessPerformance.css';
 import BarChart from '../visualization/BarChart';
-
-const isWeekend = (name) =>
-    ['SATURDAY', 'SUNDAY'].includes(String(name).toUpperCase());
+import ReportSection from './ReportSection';
 
 const PREVIEW_ROWS = 15;
 
@@ -97,29 +96,27 @@ const BusinessPerformance = (props) => {
 
     const afterWriteOff = summary.gross_profit - summary.expired_value;
 
+    const sortedCategories = useMemo(
+        () => [...categories].sort((a, b) => b.grossProfit - a.grossProfit),
+        [categories]
+    );
+
     const revenueByCategory = {
-        labels: [...categories]
-            .sort((a, b) => b.grossProfit - a.grossProfit)
-            .map(c => c.categoryName),
+        labels: sortedCategories.map(c => c.categoryName),
         datasets: [
             {
                 label: 'Sales Revenue',
-                data: categories.map(c => c.revenue)
+                data: sortedCategories.map(c => c.revenue)
             }
         ]
     };
 
     const grossByCategory = {
-        labels: [...categories]
-            .sort((a, b) => b.grossProfit - a.grossProfit)
-            .map(c => c.categoryName),
-
+        labels: sortedCategories.map(c => c.categoryName),
         datasets: [
             {
                 label: 'Gross Profit',
-                data: [...categories]
-                    .sort((a, b) => b.grossProfit - a.grossProfit)
-                    .map(c => c.grossProfit)
+                data: sortedCategories.map(c => c.grossProfit)
             }
         ]
     };
@@ -237,12 +234,11 @@ const BusinessPerformance = (props) => {
     ];
 
     return (
-        <div className='rp'>
-            <section className='rp-section'>
-                <h3>Store performance</h3>
+        <div className='business-performance rp'>
+            <ReportSection title='Store Performance'>
 
                 <div className='rp-grid-cards'>
-                    <StatCard label='Total customers' value={fmtInt(summary.total_customers)} />
+                    <StatCard label='Total customer visits' value={fmtInt(summary.total_customers)} />
                     <StatCard label='Transactions' value={fmtInt(summary.total_tx)} />
                     <StatCard label='Units sold' value={fmtInt(summary.total_units_sold)} />
                     <StatCard label='Sales revenue' value={fmtMoney(summary.sales_revenue)} />
@@ -275,10 +271,9 @@ const BusinessPerformance = (props) => {
                     value={fmtMoney(afterWriteOff)}
                     tone={afterWriteOff < 0 ? 'bad' : 'good'}
                 />
-            </section>
+            </ReportSection>
 
-            <section className='rp-section'>
-                <h3>Shoppers and baskets</h3>
+            <ReportSection title='Shoppers and Baskets'>
 
                 <div className='rp-grid-cards'>
                     <StatCard label='Avg customers / day' value={fmtDec(summary.average_customers)} />
@@ -354,10 +349,9 @@ const BusinessPerformance = (props) => {
                     expandable
                     expandLabel='customers'
                 />
-            </section>
+            </ReportSection>
 
-            <section className='rp-section'>
-                <h3>Products and categories</h3>
+            <ReportSection title='Products and Categories'>
 
                 <div className='rp-two-col'>
                     <div>
@@ -441,7 +435,7 @@ const BusinessPerformance = (props) => {
                     expandable
                     expandLabel='products'
                 />
-            </section>
+            </ReportSection>
         </div>
     );
 };

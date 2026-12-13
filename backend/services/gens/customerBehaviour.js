@@ -35,7 +35,6 @@ const isActiveDay = (activePeriod, dayName) => {
         case ACTIVE_PERIOD.WEEKDAYS:
             return !['SATURDAY', 'SUNDAY'].includes(dayName);
 
-        // These describe times of day, not days of the week.
         case ACTIVE_PERIOD.LATE_NIGHTS:
         case ACTIVE_PERIOD.MORNINGS:
         case ACTIVE_PERIOD.MIDDAY:

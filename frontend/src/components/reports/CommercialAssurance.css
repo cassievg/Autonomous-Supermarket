@@ -1,0 +1,100 @@
+.business-assurance {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.assurance-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    padding: 1.25rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.assurance-summary > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.assurance-summary span {
+    color: var(--rp-muted);
+    font-size: 0.85rem;
+}
+
+.assurance-summary strong {
+    font-size: 1rem;
+}
+
+.assurance-pass {
+    color: var(--rp-good);
+    font-weight: 700;
+}
+
+.assurance-fail {
+    color: var(--rp-bad);
+    font-weight: 700;
+}
+
+.assurance-equation {
+    padding: 1rem 1.1rem;
+    margin: 0.5rem 0;
+    border: 1px solid var(--rp-border);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.assurance-equation strong {
+    display: block;
+    line-height: 1.5;
+}
+
+.assurance-equation p {
+    margin: 0.65rem 0 0;
+    color: var(--rp-muted);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+}
+
+.assurance-exceptions {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--rp-bad);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.assurance-exceptions p {
+    margin-top: 0;
+}
+
+.assurance-exceptions li {
+    margin-bottom: 0.5rem;
+    line-height: 1.5;
+}
+
+.assurance-no-exceptions {
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.assurance-no-exceptions strong {
+    color: var(--rp-good);
+}
+
+.assurance-no-exceptions p {
+    margin: 0.5rem 0 0;
+    color: var(--rp-muted);
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .assurance-summary {
+        flex-direction: column;
+        gap: 1rem;
+    }
+}

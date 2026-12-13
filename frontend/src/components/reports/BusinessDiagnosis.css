@@ -1,0 +1,182 @@
+
+/* Business Diagnosis */
+
+.business-diagnosis {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.diagnosis-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.diagnosis-heading h3 {
+    margin: 0 0 0.5rem;
+}
+
+.diagnosis-heading p {
+    margin: 0;
+    color: var(--rp-muted);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.diagnosis-finding,
+.diagnosis-limitations {
+    padding: 1.25rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.diagnosis-finding > h3 {
+    margin: 0 0 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--rp-border);
+}
+
+.diagnosis-finding h4 {
+    margin: 0 0 1rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.diagnosis-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.diagnosis-content h5 {
+    margin: 0.9rem 0 0.2rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.diagnosis-content p,
+.diagnosis-limitations p {
+    margin: 0;
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.diagnosis-limitations h3 {
+    margin: 0 0 0.75rem;
+}
+
+/* Editor fields */
+
+.diagnosis-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-bottom: 1.1rem;
+}
+
+.diagnosis-field:last-child {
+    margin-bottom: 0;
+}
+
+.diagnosis-field label {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.diagnosis-field input,
+.diagnosis-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 6px;
+    background: var(--surface-primary);
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.diagnosis-field textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.diagnosis-field input:focus,
+.diagnosis-field textarea:focus {
+    outline: none;
+    border-color: var(--rp-accent);
+    box-shadow: 0 0 0 3px rgba(47, 111, 219, 0.1);
+}
+
+/* Actions */
+
+.diagnosis-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.diagnosis-actions button,
+.diagnosis-heading button {
+    padding: 0.65rem 1rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 6px;
+    background: var(--surface-primary);
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.diagnosis-actions button:hover:not(:disabled),
+.diagnosis-heading button:hover {
+    background: var(--surface-secondary);
+    border-color: var(--rp-accent);
+}
+
+.diagnosis-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Messages */
+
+.business-diagnosis .report-error {
+    margin: 0;
+    color: var(--rp-bad);
+    font-size: 0.9rem;
+}
+
+.business-diagnosis .report-success {
+    margin: 0;
+    color: var(--rp-good);
+    font-size: 0.9rem;
+}
+
+/* Responsive */
+
+@media (max-width: 600px) {
+    .diagnosis-heading {
+        flex-direction: column;
+    }
+
+    .diagnosis-actions {
+        flex-direction: column;
+    }
+
+    .diagnosis-actions button {
+        width: 100%;
+    }
+
+    .diagnosis-finding,
+    .diagnosis-limitations {
+        padding: 1rem;
+    }
+}

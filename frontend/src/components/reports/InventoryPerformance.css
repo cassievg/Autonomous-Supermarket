@@ -1,0 +1,32 @@
+.inventory-performance {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+}
+
+.inventory-performance .inventory-chart-panel {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--rp-border);
+    border-radius: 8px;
+    background: var(--surface-primary);
+}
+
+.inventory-performance canvas {
+    max-width: 100%;
+}
+
+.inventory-performance h4 {
+    margin-top: 1.5rem;
+}
+
+.inventory-performance .inventory-event-log {
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rp-border);
+}
+
+@media (max-width: 640px) {
+    .inventory-performance .inventory-chart-panel {
+        padding: 0.75rem;
+    }
+}

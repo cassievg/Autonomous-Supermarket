@@ -18,7 +18,6 @@ const cleanupRun = async (created) => {
     if (created.runId !== null) {
         const dayIds = `SELECT id FROM days WHERE run_id = ?`;
 
-        // children first, then days, then the run
         await tryDelete(
             dailiesDb,
             `DELETE FROM txItems WHERE tx_id IN (

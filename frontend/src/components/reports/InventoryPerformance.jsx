@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 
 import StatCard from '../visualization/StatCard';
-import DataTable from './DataTable';
+import DataTable from '../visualization/DataTable';
 import BarChart from '../visualization/BarChart';
 
 import {
@@ -14,6 +14,7 @@ import {
 } from '../../utils/format';
 
 import './report.css';
+import './InventoryPerformance.css';
 
 const PREVIEW_ROWS = 10;
 
@@ -304,7 +305,7 @@ const InventoryPerformance = ({ report }) => {
     ];
     
     return (
-        <div className='rp'>
+        <div className='inventory-performance rp'>
             <section className='rp-section'>
                 <h3>Inventory overview</h3>
 

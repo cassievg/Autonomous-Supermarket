@@ -92,9 +92,65 @@ const STOCK_STATUS = Object.freeze({
     EXPIRED: 'EXPIRED' 
 });
 
+const SLOW_MOVER_DEFAULTS = Object.freeze({
+    slow_mover_days: 14,
+    slow_mover_cover: 3
+});
+
 const MINIMUM_REPLENISHMENT = 15;
 
 const MIN_OBV_DAYS = 7;
+
+const PRODUCT_QTY = Object.freeze({
+    [MISSION.URGENT_REPLENISHMENT]: [1, 4],
+    [MISSION.MEAL_FOR_TONIGHT]: [1, 3],
+    [MISSION.GRAB_AND_GO_MEAL]: [1, 2],
+    [MISSION.QUICK_TOPUP]: [1, 3],
+    [MISSION.IMPULSE_SNACK]: [1, 2]
+});
+
+const MISSION_CATEGORIES = Object.freeze({
+    [MISSION.URGENT_REPLENISHMENT]: [
+        'Grocery & Pantry',
+        'Dairy & Chilled',
+        'Household Essentials',
+        'Personal Care'
+    ],
+
+    [MISSION.MEAL_FOR_TONIGHT]: [
+        'Grocery & Pantry',
+        'Bakery & Ready-to-Eat',
+        'Fresh Produce',
+        'Dairy & Chilled'
+    ],
+
+    [MISSION.GRAB_AND_GO_MEAL]: [
+        'Bakery & Ready-to-Eat',
+        'Drinks',
+        'Snacks & Confectionery'
+    ],
+
+    [MISSION.QUICK_TOPUP]: [
+        'Grocery & Pantry',
+        'Drinks',
+        'Dairy & Chilled',
+        'Personal Care'
+    ],
+
+    [MISSION.IMPULSE_SNACK]: [
+        'Snacks & Confectionery',
+        'Drinks',
+        'Bakery & Ready-to-Eat'
+    ]
+});
+
+const BASKET_SIZE = Object.freeze({
+    [MISSION.URGENT_REPLENISHMENT]: [1, 4],
+    [MISSION.MEAL_FOR_TONIGHT]: [2, 5],
+    [MISSION.GRAB_AND_GO_MEAL]: [1, 3],
+    [MISSION.QUICK_TOPUP]: [1, 4],
+    [MISSION.IMPULSE_SNACK]: [1, 3]
+});
 
 module.exports = {
     CUST_TYPES,
@@ -114,6 +170,10 @@ module.exports = {
     SIM_START_WEEKDAY,
     DELIVERY_DAYS,
     STOCK_STATUS,
+    SLOW_MOVER_DEFAULTS,
     MINIMUM_REPLENISHMENT,
-    MIN_OBV_DAYS
+    MIN_OBV_DAYS,
+    PRODUCT_QTY,
+    MISSION_CATEGORIES,
+    BASKET_SIZE
 };

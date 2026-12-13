@@ -8,6 +8,7 @@ import {
 } from '../../services/api/reports';
 
 import './report.css';
+import './BusinessDiagnosis.css';
 
 const EMPTY_FINDING = {
     title: '',
@@ -24,7 +25,7 @@ const createEmptyFindings = () => [
     { ...EMPTY_FINDING, finding_number: 3 }
 ];
 
-const BusinessDiagnosis = ({ run, report }) => {
+const BusinessDiagnosis = ({ run }) => {
     const [findings, setFindings] = useState(createEmptyFindings);
     const [isEditing, setIsEditing] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
@@ -60,7 +61,6 @@ const BusinessDiagnosis = ({ run, report }) => {
 
                 setFindings(loadedFindings);
 
-                // New reports open directly in edit mode.
                 setIsEditing(data.length === 0);
             } catch (err) {
                 setError(
@@ -173,7 +173,7 @@ const BusinessDiagnosis = ({ run, report }) => {
     };
 
     return (
-        <div className='business-diagnosis'>
+        <div className='business-diagnosis rp'>
 
             <div className='diagnosis-heading'>
                 <div>

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 
 import { getRunById, startRun, getRunReport } from '../services/api/runs';
 import CommercialReport from '../components/reports/CommercialReport';
+
+import './RunDetails.css';
 
 const RunDetails = () => {
     const { id } = useParams();
@@ -16,15 +18,23 @@ const RunDetails = () => {
     const [error, setError] = useState('');
     const [reportError, setReportError] = useState('');
 
-    const [selectedReport, setSelectedReport] = useState('summary');
-    
-    const reportOptions = [
-        { value: 'summary', label: 'Summary' },
-        ...Array.from({ length: 60 }, (_, i) => ({
-            value: String(i + 1),
-            label: `Day ${i + 1}`
-        }))
-    ];
+    const fetchReport = useCallback(async () => {
+        try {
+            setReportLoading(true);
+            setReportError('');
+            setReport(null);
+
+            const data = await getRunReport(id);
+            setReport(data);
+        } catch (err) {
+            setReportError(
+                err.response?.data?.error ||
+                'Failed to load the commercial report.'
+            );
+        } finally {
+            setReportLoading(false);
+        };
+    }, [id]);
 
     useEffect(() => {
         if (run?.status !== 'RUNNING') {
@@ -63,36 +73,8 @@ const RunDetails = () => {
             return;
         };
 
-        let cancelled = false;
-
-        const fetchReport = async () => {
-            try {
-                setReportLoading(true);
-                setReportError('');
-
-                const data = await getRunReport(id);
-
-                if (!cancelled) {
-                    setReport(data);
-                };
-            } catch (err) {
-                if (!cancelled) {
-                    setReportError(
-                        err.response?.data?.error ||
-                        'Failed to load the commercial report.'
-                    );
-                };
-            } finally {
-                if (!cancelled) {
-                    setReportLoading(false);
-                };
-            };
-        };
-
         fetchReport();
-
-        return () => { cancelled = true; };
-    }, [run?.status, id]);
+    }, [run?.status, fetchReport]);
 
     const handleStartSimulation = async () => {
         try {
@@ -123,81 +105,122 @@ const RunDetails = () => {
 
     return (
         <div className='run-details-container'>
-            <button onClick={() => navigate('/dashboard')}>
-                Back to Runs
-            </button>
+            <div className='run-details-header'>
+                <h2 className='run-details-title'>
+                    Run #{id}
+                </h2>
 
-            <h2>Run #{id}</h2>
+                <button
+                    className='run-details-back'
+                    onClick={() => navigate('/dashboard')}
+                >
+                    Back to Runs
+                </button>
+            </div>
 
-            {error && <p>{error}</p>}
+            {error && (
+                <p className='run-error-message'>
+                    {error}
+                </p>
+            )}
 
             {run.status === 'READY' && (
-                <div>
-                    <p>This run is ready to begin.</p>
+                <div className='run-status-panel'>
+                    <h3 className='run-status-title'>
+                        Simulation Ready
+                    </h3>
 
-                    <button
-                        onClick={handleStartSimulation}
-                        disabled={starting}
-                    >
-                        {starting ? 'Starting...' : 'Run Simulation'}
-                    </button>
+                    <p className='run-status-description'>
+                        This run has been initialized and is ready to begin.
+                        Starting the simulation will process all 60 operating days.
+                    </p>
+
+                    <div className='run-status-actions'>
+                        <button
+                            className='run-start-button'
+                            onClick={handleStartSimulation}
+                            disabled={starting}
+                        >
+                            {starting ? 'Starting...' : 'Run Simulation'}
+                        </button>
+                    </div>
                 </div>
             )}
 
             {run.status === 'RUNNING' && (
-                <p>Running simulation...</p>
+                <div className='run-status-panel'>
+                    <h3 className='run-status-title'>
+                        Simulation in Progress
+                    </h3>
+
+                    <p className='run-status-description'>
+                        The supermarket simulation is processing its 60 operating days.
+                        Please wait while the simulation completes.
+                    </p>
+
+                    <div className='run-loading-indicator'>
+                        <span className='run-loading-spinner' />
+                        Processing simulation...
+                    </div>
+                </div>
             )}
 
             {run.status === 'COMPLETED' && (
-                <div className='run-report'>
-                    <div className='run-report-header'>
-                        <h3>60-Day Commercial Report</h3>
+                <>
+                    {reportLoading && (
+                        <div className='run-status-panel'>
+                            <h3 className='run-status-title'>
+                                Simulation Completed
+                            </h3>
 
-                        <div className='run-report-selector'>
-                            <label htmlFor='report-select'>Viewing:</label>
+                            <p className='run-status-description'>
+                                All 60 operating days have been processed successfully.
+                                The commercial report is now being prepared.
+                            </p>
 
-                            <select
-                                id='report-select'
-                                value={selectedReport}
-                                onChange={(e) => setSelectedReport(e.target.value)}
-                            >
-                                {reportOptions.map(option => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
+                            <div className='run-loading-indicator'>
+                                <span className='run-loading-spinner' />
+                                Retrieving commercial report...
+                            </div>
                         </div>
-                    </div>
+                    )}
 
-                    {reportLoading && <p>Loading report...</p>}
-                    {reportError && <p>{reportError}</p>}
+                    {reportError && (
+                        <div className='run-status-panel'>
+                            <h3 className='run-status-title'>
+                                Simulation Completed
+                            </h3>
 
-                    {report && !reportLoading && (
-                        selectedReport === 'summary' ? (
+                            <p className='run-error-message'>
+                                {reportError}
+                            </p>
+                        </div>
+                    )}
+
+                    {report && !reportLoading && !reportError && (
+                        <div className='run-report'>
+                            <div className='run-report-header'>
+                                <h3>60-Day Commercial Report</h3>
+                            </div>
+
                             <CommercialReport
                                 run={run}
                                 report={report}
                             />
-                        ) : (
-                            <div className='daily-report-placeholder'>
-                                <h4>Day {selectedReport}</h4>
-                                <p>
-                                    The daily report view will go here.
-                                    We'll connect it to the daily report endpoint next.
-                                </p>
-                            </div>
-                        )
+                        </div>
                     )}
-                </div>
+                </>
             )}
 
             {run.status === 'FAILED' && (
-                <div>
-                    <p>Simulation failed.</p>
+                <div className='run-status-panel'>
+                    <h3 className='run-status-title'>
+                        Simulation Failed
+                    </h3>
+
+                    <p className='run-status-description'>
+                        The simulation could not be completed successfully.
+                    </p>
                 </div>
             )}
         </div>

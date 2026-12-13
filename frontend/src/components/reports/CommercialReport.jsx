@@ -4,8 +4,11 @@ import BusinessPerformance from './BusinessPerformance';
 import InventoryPerformance from './InventoryPerformance';
 import BusinessDiagnosis from './BusinessDiagnosis';
 import CommercialAssurance from './CommercialAssurance';
+import DailyOperations from './DailyOperations';
+import ModelDeclaration from './ModelDeclaration';
 
 import './report.css';
+import './CommercialReport.css';
 
 const CHAPTERS = [
     {
@@ -27,6 +30,16 @@ const CHAPTERS = [
         id: 'assurance',
         title: 'Commercial Assurance',
         component: CommercialAssurance
+    },
+    {
+        id: 'daily',
+        title: 'Daily Operations',
+        component: DailyOperations
+    },
+    {
+        id: 'model',
+        title: 'Model Declaration',
+        component: ModelDeclaration
     }
 ];
 
@@ -78,7 +91,10 @@ const CommercialReport = ({ run, report }) => {
 
                 <ChapterComponent
                     run={run}
-                    report={report[chapter.id]}
+                    report={chapter.id === 'daily'
+                        ? null
+                        : report[chapter.id]
+                    }
                 />
 
                 <div className='chapter-navigation'>

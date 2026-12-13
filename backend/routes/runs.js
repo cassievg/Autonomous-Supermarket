@@ -38,22 +38,6 @@ const { cleanupRun } = require('../services/helpers/runCleanup');
 const { initSim, startSimulation } = require('../engine/daily/simulation');
 const { getRunReportData } = require('../services/reports/reportCalc');
 
-runRouter.get('/setup-options', async (req, res) => {
-    try {
-        const options = await getSetupOptions();
-
-        return res.status(200).json({
-            default_duration: DEFAULT_DURATION,
-            ...options
-        });
-    } catch (err) {
-        return res.status(500).json({
-            error: 'Failed to retrieve run setup options.',
-            details: err.message
-        });
-    };
-});
-
 runRouter.get('/', async (req, res) => {
     try {
         const runs = await getRuns();

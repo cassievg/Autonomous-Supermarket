@@ -1,5 +1,6 @@
 const { brainDb } = require('../../db/brain');
 const { dbGet, dbAll, dbRun } = require('../../db/dbHandler');
+const { SLOW_MOVER_DEFAULTS } = require('../variables/variables');
 
 const getBrainRules = async () => {
     return await dbAll(
@@ -27,9 +28,7 @@ const createBrainRule = async (details) => {
         !details ||
         details.min_stock == null ||
         details.close_to_expiry == null ||
-        details.target_stock == null ||
-        details.slow_mover_days == null ||
-        details.slow_mover_cover == null
+        details.target_stock == null
     ) {
         throw new Error(`Invalid brainRule details: ${JSON.stringify(details)}`);
     }
@@ -47,8 +46,8 @@ const createBrainRule = async (details) => {
             details.min_stock,
             details.close_to_expiry,
             details.target_stock,
-            details.slow_mover_days,
-            details.slow_mover_cover
+            SLOW_MOVER_DEFAULTS.slow_mover_days,
+            SLOW_MOVER_DEFAULTS.slow_mover_cover
         ]
     );
 };

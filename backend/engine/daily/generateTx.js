@@ -1,49 +1,7 @@
 const {
-    MISSION
+    MISSION_CATEGORIES,
+    BASKET_SIZE
 } = require('../../services/variables/variables');
-
-const MISSION_CATEGORIES = Object.freeze({
-    [MISSION.URGENT_REPLENISHMENT]: [
-        'Grocery & Pantry',
-        'Dairy & Chilled',
-        'Household Essentials',
-        'Personal Care'
-    ],
-
-    [MISSION.MEAL_FOR_TONIGHT]: [
-        'Grocery & Pantry',
-        'Bakery & Ready-to-Eat',
-        'Fresh Produce',
-        'Dairy & Chilled'
-    ],
-
-    [MISSION.GRAB_AND_GO_MEAL]: [
-        'Bakery & Ready-to-Eat',
-        'Drinks',
-        'Snacks & Confectionery'
-    ],
-
-    [MISSION.QUICK_TOPUP]: [
-        'Grocery & Pantry',
-        'Drinks',
-        'Dairy & Chilled',
-        'Personal Care'
-    ],
-
-    [MISSION.IMPULSE_SNACK]: [
-        'Snacks & Confectionery',
-        'Drinks',
-        'Bakery & Ready-to-Eat'
-    ]
-});
-
-const BASKET_SIZE = Object.freeze({
-    [MISSION.URGENT_REPLENISHMENT]: [1, 4],
-    [MISSION.MEAL_FOR_TONIGHT]: [2, 5],
-    [MISSION.GRAB_AND_GO_MEAL]: [1, 3],
-    [MISSION.QUICK_TOPUP]: [1, 4],
-    [MISSION.IMPULSE_SNACK]: [1, 3]
-});
 
 const allocateStock = (productInventory, requestedQty) => {
     let remainingToAllocate = requestedQty;

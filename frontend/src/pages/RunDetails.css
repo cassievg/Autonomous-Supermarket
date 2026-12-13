@@ -1,0 +1,145 @@
+
+.run-details-container {
+    width: 100%;
+    min-height: 100vh;
+    padding: 40px 55px;
+    box-sizing: border-box;
+    background-color: #f5f6fa;
+    color: #303030;
+}
+
+.run-details-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 35px;
+}
+
+.run-details-title {
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.6px;
+    margin: 0;
+}
+
+.run-details-back {
+    border: 1px solid #dedede;
+    border-radius: 7px;
+    padding: 9px 15px;
+    background-color: white;
+    color: #444;
+    font-size: 13px;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.run-details-back:hover {
+    background-color: #f0f0f0;
+}
+
+.run-status-panel {
+    padding: 25px;
+    background-color: white;
+    border: 1px solid #e0e0e0;
+    border-radius: 9px;
+    margin-bottom: 25px;
+}
+
+.run-status-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin: 0 0 8px;
+}
+
+.run-status-description {
+    font-size: 14px;
+    color: #777;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.run-status-actions {
+    margin-top: 20px;
+}
+
+.run-start-button {
+    padding: 11px 20px;
+    border: none;
+    border-radius: 7px;
+    background-color: #333;
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.run-start-button:hover:not(:disabled) {
+    background-color: #555;
+}
+
+.run-start-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.run-loading-indicator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    color: #777;
+    font-size: 13px;
+}
+
+.run-loading-spinner {
+    width: 17px;
+    height: 17px;
+    border: 2px solid #e3e3e3;
+    border-top-color: #555;
+    border-radius: 50%;
+    animation: run-spin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes run-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.run-error-message {
+    color: #a34242;
+    background-color: #f9e7e7;
+    border: 1px solid #efd0d0;
+    border-radius: 7px;
+    padding: 12px 15px;
+    font-size: 13px;
+    margin-top: 15px;
+}
+
+.run-report {
+    margin-top: 35px;
+}
+
+.run-report-header {
+    margin-bottom: 20px;
+}
+
+.run-report-header h3 {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.4px;
+    margin: 0;
+    color: #303030;
+}
+
+@media (max-width: 700px) {
+    .run-details-container {
+        padding: 30px 20px;
+    }
+
+    .run-details-title {
+        font-size: 23px;
+    }
+}

@@ -7,8 +7,11 @@ const {
     createRunProductSnapshot,
     createRunCustomerSnapshot,
     createRunBrainRuleSnapshot,
-    initializeDayZero
+    initializeDayZero,
+    getRunCustomers,
+    getRunProducts
 } = require('../../services/fetches/runs');
+
 const {
     validateRunSetup,
     validateRunRefs
@@ -122,11 +125,24 @@ const initSim = async (details) => {
 };
 
 const startSimulation = async (runId) => {
+    const [customers, products] = await Promise.all([
+        getRunCustomers(runId),
+        getRunProducts(runId)
+    ]);
+
+    const productLookup = new Map(
+        products.map(product => [
+            product.product_id,
+            product
+        ])
+    );
+
     let day = 1;
     let completedDays = 0;
 
     while (day <= DEFAULT_DURATION) {
-        await runDay(runId, day);
+        await runDay(runId, day, customers, productLookup);
+
         completedDays++;
         day++;
     };

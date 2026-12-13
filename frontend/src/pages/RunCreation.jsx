@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { getCategories } from '../services/api/products';
 import { createBrainRule, getBrainRuleById } from '../services/api/brainRules';
 import { getDefaultInventoryComplete } from '../services/api/dailies';
-import { getRunById, runSim, startRun } from '../services/api/runs';
+import { runSim } from '../services/api/runs';
 
 import { DataGrid } from '@mui/x-data-grid';
 import Paper from '@mui/material/Paper';
@@ -22,6 +22,8 @@ import {
     FormControlLabel,
     Button
 } from '@mui/material';
+
+import './RunCreation.css';
 
 const RunCreation = () => {
     const navigate = useNavigate();
@@ -45,18 +47,20 @@ const RunCreation = () => {
         shelf_life: '',
         quantity: ''
     });
+
     const [selectedProductIds, setSelectedProductIds] = useState({
         type: 'include',
         ids: new Set()
     });
+
     const [brainRuleForm, setBrainRuleForm] = useState({
-        min_stock: '',  
+        min_stock: '',
         target_stock: '',
         close_to_expiry: ''
     });
+
     const [appliedBrainRuleId, setAppliedBrainRuleId] = useState(null);
 
-    const [submittedInv, setSubmittedInv] = useState([]);
     const [submitError, setSubmitError] = useState('');
     const [submitting, setSubmitting] = useState(false);
 
@@ -138,8 +142,8 @@ const RunCreation = () => {
             type: 'include',
             ids: new Set(
                 defaultStockRows
-                    .filter((product) => product.quantity > 0)
-                    .map((product) => product.product_id)
+                    .filter(product => product.quantity > 0)
+                    .map(product => product.product_id)
             )
         });
     };
@@ -274,7 +278,7 @@ const RunCreation = () => {
     const getAppliedBrainRule = () => {
         if (hasUnsavedRuleChanges) {
             throw new Error('Please save your Brain Rule changes first.');
-        };
+        }
 
         return {
             ...brainRule,
@@ -318,7 +322,13 @@ const RunCreation = () => {
                 close_to_expiry: closeToExpiry
             });
 
-            setBrainRule(result);
+            setBrainRule({
+                id: result.id,
+                min_stock: minStock,
+                target_stock: targetStock,
+                close_to_expiry: closeToExpiry
+            });
+
             setAppliedBrainRuleId(result.id);
 
             alert('Brain Rule saved successfully.');
@@ -328,7 +338,7 @@ const RunCreation = () => {
                 err.message ||
                 'Failed to save Brain Rule.'
             );
-        };
+        }
     };
 
     const submitRun = async () => {
@@ -343,7 +353,7 @@ const RunCreation = () => {
 
             if (selectedInventory.length === 0) {
                 throw new Error('Please select at least one product.');
-            };
+            }
 
             const rule = getAppliedBrainRule();
 
@@ -357,8 +367,8 @@ const RunCreation = () => {
                     throw new Error(
                         `${product.name} must have an opening quantity of at least ${rule.min_stock}.`
                     );
-                };
-            };
+                }
+            }
 
             const result = await runSim(selectedInventory, rule);
 
@@ -371,7 +381,7 @@ const RunCreation = () => {
             );
         } finally {
             setSubmitting(false);
-        };
+        }
     };
 
     useEffect(() => {
@@ -389,6 +399,7 @@ const RunCreation = () => {
 
                 setCategories(categoryData);
                 setBrainRule(brainRuleData);
+
                 setBrainRuleForm({
                     min_stock: brainRuleData.min_stock,
                     target_stock: brainRuleData.target_stock,
@@ -419,37 +430,52 @@ const RunCreation = () => {
     }, []);
 
     return (
-        <div>
-            <button onClick={() => navigate('/dashboard')}>
+        <div className="run-creation">
+            <button
+                className="run-back-button"
+                onClick={() => navigate('/dashboard')}
+            >
                 Back to Dashboard
             </button>
 
-            <h1>Create New Run</h1>
+            <div className="run-page-header">
+                <h1>Create New Run</h1>
+                <p>
+                    Configure your supermarket before starting the 60-day simulation.
+                </p>
+            </div>
 
             {loading && <p>Loading setup data...</p>}
 
             {!loading && error && <p>{error}</p>}
 
             {!loading && !error && (
-                <div>
-                    <div>
-                        <h2>Products List</h2>
+                <>
+                    <div className="run-setup-section">
+                        <div className="run-section-heading">
+                            <div>
+                                <h2>Products List</h2>
+                                <p>
+                                    Select products and configure their opening stock quantities.
+                                </p>
+                            </div>
 
-                        <div>
-                            <button onClick={handleApplyDefault}>
-                                Apply Default
-                            </button>
+                            <div className="run-action-buttons">
+                                <button onClick={handleApplyDefault}>
+                                    Apply Default
+                                </button>
 
-                            <button onClick={toggleTable}>
-                                {tableVisible ? 'Hide Table' : 'Show Table'}
-                            </button>
+                                <button onClick={toggleTable}>
+                                    {tableVisible ? 'Hide Table' : 'Show Table'}
+                                </button>
 
-                            <button onClick={toggleCreateModal}>
-                                Create Product
-                            </button>
+                                <button onClick={toggleCreateModal}>
+                                    Create Product
+                                </button>
+                            </div>
                         </div>
 
-                        {tableVisible && 
+                        {tableVisible && (
                             <>
                                 <TextField
                                     label="Search products"
@@ -461,21 +487,24 @@ const RunCreation = () => {
                                     sx={{ mb: 2, width: 300 }}
                                 />
 
-                                <Paper sx={{ height: 550, width: '100%' }}>
+                                <Paper
+                                    className="run-table-paper"
+                                    sx={{ height: 550, width: '100%' }}
+                                >
                                     <DataGrid
-                                        rows={stockRows.filter((product) =>
+                                        rows={stockRows.filter(product =>
                                             product.name.toLowerCase().includes(search.toLowerCase()) ||
                                             product.category.toLowerCase().includes(search.toLowerCase())
                                         )}
                                         columns={columns}
-                                        getRowId={(row) => row.product_id}
+                                        getRowId={row => row.product_id}
                                         checkboxSelection
                                         disableRowSelectionOnClick
-                                        disableRowSelectionExcludeModel 
+                                        disableRowSelectionExcludeModel
                                         rowSelectionModel={selectedProductIds}
                                         onRowSelectionModelChange={handleSelectionChange}
                                         processRowUpdate={handleProcessRowUpdate}
-                                        onProcessRowUpdateError={(err) => console.error(err)}
+                                        onProcessRowUpdateError={err => console.error(err)}
                                         initialState={{
                                             sorting: {
                                                 sortModel: [
@@ -494,55 +523,68 @@ const RunCreation = () => {
                                     />
                                 </Paper>
                             </>
-                        }
+                        )}
                     </div>
 
-                    <div>
-                        Brain Rules
+                    <div className="run-setup-section">
+                        <div className="run-section-heading">
+                            <div>
+                                <h2>Store Brain Rules</h2>
+                                <p>
+                                    Configure the inventory monitoring and replenishment thresholds.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="brain-rule-fields">
+                            <TextField
+                                label="Minimum Stock"
+                                name="min_stock"
+                                type="number"
+                                size="small"
+                                value={brainRuleForm.min_stock}
+                                onChange={handleBrainRuleChange}
+                                inputProps={{ min: 1, step: 1 }}
+                                helperText="Minimum quantity to maintain."
+                            />
+
+                            <TextField
+                                label="Target Stock"
+                                name="target_stock"
+                                type="number"
+                                size="small"
+                                value={brainRuleForm.target_stock}
+                                onChange={handleBrainRuleChange}
+                                inputProps={{ min: 1, step: 1 }}
+                                helperText="Desired stock after replenishment."
+                            />
+
+                            <TextField
+                                label="Expiry Threshold (Days)"
+                                name="close_to_expiry"
+                                type="number"
+                                size="small"
+                                value={brainRuleForm.close_to_expiry}
+                                onChange={handleBrainRuleChange}
+                                inputProps={{ min: 1, step: 1 }}
+                                helperText="Days remaining before stock is considered close to expiry."
+                            />
+                        </div>
+
+                        {hasUnsavedRuleChanges && (
+                            <button
+                                className="run-save-button"
+                                onClick={handleSaveBrainRule}
+                            >
+                                Save Brain Rules
+                            </button>
+                        )}
                     </div>
-
-                    <div className="brain-rule-fields">
-                        <TextField
-                            label="Minimum Stock"
-                            name="min_stock"
-                            type="number"
-                            size="small"
-                            value={brainRuleForm.min_stock}
-                            onChange={handleBrainRuleChange}
-                            inputProps={{ min: 1, step: 1 }}
-                            helperText="Minimum quantity to maintain."
-                        />
-
-                        <TextField
-                            label="Target Stock"
-                            name="target_stock"
-                            type="number"
-                            size="small"
-                            value={brainRuleForm.target_stock}
-                            onChange={handleBrainRuleChange}
-                            inputProps={{ min: 1, step: 1 }}
-                            helperText="Desired stock after replenishment."
-                        />
-
-                        <TextField
-                            label="Expiry Threshold (Days)"
-                            name="close_to_expiry"
-                            type="number"
-                            size="small"
-                            value={brainRuleForm.close_to_expiry}
-                            onChange={handleBrainRuleChange}
-                            inputProps={{ min: 1, step: 1 }}
-                            helperText="Days remaining before stock is considered close to expiry."
-                        />
-                    </div>
-
-                    {hasUnsavedRuleChanges && 
-                        <button onClick={handleSaveBrainRule}>Save</button>
-                    }
-                </div>
+                </>
             )}
 
             <Dialog
+                className="run-product-dialog"
                 open={createModalVisible}
                 onClose={() => setCreateModalVisible(false)}
                 fullWidth
@@ -569,10 +611,7 @@ const RunCreation = () => {
                             onChange={handleNewProductChange}
                         >
                             {categories.map(category => (
-                                <MenuItem
-                                    key={category.id}
-                                    value={category.id}
-                                >
+                                <MenuItem key={category.id} value={category.id}>
                                     {category.name}
                                 </MenuItem>
                             ))}
@@ -657,9 +696,10 @@ const RunCreation = () => {
                 </DialogActions>
 
                 <TextField
+                    className="run-product-note"
                     disabled
                     variant="standard"
-                    value="This product will only be applied to this run. It will not be added to the master product table."
+                    value="This product will be added to your master product catalogue and included in this run."
                     multiline
                     sx={{
                         mx: 3,
@@ -672,9 +712,12 @@ const RunCreation = () => {
                 />
             </Dialog>
 
-            {submitError && <p>{submitError}</p>}
+            {submitError && (
+                <p className="run-submit-error">{submitError}</p>
+            )}
 
             <button
+                className="run-submit-button"
                 onClick={submitRun}
                 disabled={submitting}
             >

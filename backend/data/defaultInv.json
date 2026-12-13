@@ -71,5 +71,5 @@
     { "product_id": 70, "quantity": 110 },
     { "product_id": 71, "quantity": 100 },
     { "product_id": 72, "quantity": 130 },
-    { "product_id": 73, "quantity": 0 }
+    { "product_id": 73, "quantity": 20 }
 ]

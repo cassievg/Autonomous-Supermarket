@@ -1,17 +1,14 @@
 const { getRunProductById } = require("../fetches/runs")
 
-const calcPriceAndCogs = async (runId, basket) => {
+const calcPriceAndCogs = (basket, productLookup) => {
     let basketCalcRes = [];
 
     for (const basketItem of basket) {
-        const product = await getRunProductById(
-            runId,
-            basketItem.product_id
-        );
+        const product = productLookup.get(basketItem.product_id);
 
         if (!product) {
             throw new Error(
-                `Product ${basketItem.product_id} not found in run ${runId}.`
+                `Product ${basketItem.product_id} not found in run products.`
             );
         }
 

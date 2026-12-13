@@ -1,23 +1,109 @@
+
 .dashboard-container {
     width: 100%;
     min-height: 100vh;
-    padding: 35px 50px;
+    padding: 40px 55px;
     box-sizing: border-box;
     background-color: #f5f6fa;
 }
 
-.dashboard-title {
-    font-size: 30px;
-    font-weight: 700;
-    color: #252525;
-    margin: 0 0 30px 0;
+/* Header */
+
+.dashboard-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 45px;
 }
+
+.dashboard-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.dashboard-title {
+    font-size: 27px;
+    font-weight: 600;
+    letter-spacing: -0.7px;
+    color: #303030;
+    margin: 0;
+}
+
+.dashboard-location {
+    font-size: 14px;
+    font-weight: 400;
+    color: #858585;
+    margin: 0;
+}
+
+/* Create button */
+
+.create-run-button {
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: #333;
+    color: white;
+
+    font-size: 26px;
+    font-weight: 300;
+
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.create-run-button:hover {
+    background-color: #555;
+    transform: translateY(-2px);
+}
+
+/* Section heading */
+
+.dashboard-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.dashboard-section-heading h2 {
+    font-size: 17px;
+    font-weight: 600;
+    color: #383838;
+    margin: 0;
+}
+
+.dashboard-section-heading span {
+    font-size: 13px;
+    color: #888;
+}
+
+/* Runs */
 
 .dashboard-runs {
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 15px;
+    gap: 13px;
+}
+
+.dashboard-message {
+    font-size: 14px;
+    color: #777;
+    padding: 20px 0;
+}
+
+.dashboard-error {
+    color: #b33a3a;
 }
 
 /* Run cards */
@@ -48,63 +134,82 @@
 
 .run-card:hover {
     border-color: #aaa;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
     transform: translateY(-2px);
 }
 
 .run-card-title {
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 600;
     color: #333;
 }
 
 .run-card-status {
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     color: #555;
 
-    padding: 7px 15px;
+    padding: 6px 12px;
     border-radius: 20px;
     background-color: #eee;
 }
 
-.dashboard-header {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 30px;
+@media (max-width: 700px) {
+    .dashboard-container {
+        padding: 30px 20px;
+    }
+
+    .dashboard-title {
+        font-size: 22px;
+    }
+
+    .dashboard-header {
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .dashboard-location {
+        max-width: 280px;
+        line-height: 1.5;
+    }
 }
 
-.dashboard-title {
-    font-size: 30px;
-    font-weight: 700;
-    color: #252525;
-    margin: 0;
+
+.run-card-status {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 20px;
 }
 
-.create-run-button {
-    width: 45px;
-    height: 45px;
+/* Run statuses */
 
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    border: none;
-    border-radius: 8px;
-
-    background-color: #333;
-    color: white;
-
-    font-size: 28px;
-    font-weight: 400;
-
-    cursor: pointer;
-    transition: 0.2s ease;
+.status-initializing {
+    background-color: #f0f0f0;
+    color: #666;
 }
 
-.create-run-button:hover {
-    background-color: #555;
-    transform: translateY(-2px);
+.status-ready {
+    background-color: #e8eef7;
+    color: #49658b;
+}
+
+.status-running {
+    background-color: #fff2d9;
+    color: #9a6b19;
+}
+
+.status-completed {
+    background-color: #e5f2e9;
+    color: #39734b;
+}
+
+.status-failed {
+    background-color: #f9e7e7;
+    color: #a34242;
+}
+
+.status-unknown {
+    background-color: #eee;
+    color: #666;
 }

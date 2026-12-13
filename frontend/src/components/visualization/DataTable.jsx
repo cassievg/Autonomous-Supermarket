@@ -2,7 +2,6 @@
 import React, { useState } from 'react';
 import { fmtMoney, fmtDec } from '../../utils/format';
 
-// columns: [{ key, header, align: 'left' | 'right', render?: (row) => node }]
 const DataTable = ({
     columns,
     rows,
@@ -82,7 +81,6 @@ const humanize = (key) => key
 
 const MONEY_KEY = /revenue|cogs|profit|value|price|sales|spend|cash/i;
 
-// Builds columns from the first row's keys.
 export const AutoTable = ({
     rows,
     hide = [],

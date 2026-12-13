@@ -1,5 +1,6 @@
 const express = require('express');
 const reportsRouter = express.Router();
+const dailyRepsRouter = express.Router();
 
 const {
     getReportsByRun,
@@ -18,6 +19,7 @@ const {
     validateCreateReport,
     validateUpdateReport
 } = require('../validation/reportValidation');
+const { getDailyReport } = require('../services/reports/dailiesCalc');
 
 reportsRouter.get('/run/:runId', async (req, res) => {
     const { runId } = req.params;
@@ -134,6 +136,52 @@ reportsRouter.put('/:id', async (req, res) => {
     };
 });
 
+dailyRepsRouter.get('/run/:runId/day/:dayNum', async (req, res) => {
+    const { runId, dayNum } = req.params;
+
+    const runIdError = validateRunId(runId);
+
+    if (runIdError) {
+        return res.status(400).json({ error: runIdError });
+    };
+
+    const parsedDayNum = Number(dayNum);
+
+    if (
+        !Number.isInteger(parsedDayNum) ||
+        parsedDayNum < 1 ||
+        parsedDayNum > 60
+    ) {
+        return res.status(400).json({
+            error: 'Day number must be an integer between 1 and 60.'
+        });
+    };
+
+    try {
+        if (!(await runExists(runId))) {
+            return res.status(404).json({
+                error: 'Run not found.'
+            });
+        };
+
+        const dailyReport = await getDailyReport(runId, parsedDayNum);
+
+        if (!dailyReport) {
+            return res.status(404).json({
+                error: 'Daily report not found.'
+            });
+        };
+
+        return res.status(200).json(dailyReport);
+    } catch (err) {
+        return res.status(500).json({
+            error: 'Failed to retrieve daily report.',
+            details: err.message
+        });
+    };
+});
+
 module.exports = {
-    reportsRouter
+    reportsRouter,
+    dailyRepsRouter
 };

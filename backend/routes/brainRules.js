@@ -5,11 +5,10 @@ const brainRuleRouter = express.Router();
 const { 
     getBrainRules,
     getBrainRuleById,
-    brainRuleExists,
-    createBrainRule,
-    updBrainRule,
-    delBrainRule
+    createBrainRule
 } = require('../services/fetches/brainRules');
+
+const { SLOW_MOVER_DEFAULTS } = require('../services/variables/variables');
 
 const {
     isValidId,
@@ -67,12 +66,17 @@ brainRuleRouter.get('/:id', async (req, res) => {
 });
 
 brainRuleRouter.post('/', async (req, res) => {
-    const details = req.body;
+    const details = {
+        ...req.body,
+        slow_mover_days: SLOW_MOVER_DEFAULTS.slow_mover_days,
+        slow_mover_cover: SLOW_MOVER_DEFAULTS.slow_mover_cover
+    };
+
     const validationError = validateBrainRule(details);
 
     if (validationError) {
         return res.status(400).json({ error: validationError });
-    };
+    }
 
     try {
         const result = await createBrainRule(details);
@@ -87,67 +91,6 @@ brainRuleRouter.post('/', async (req, res) => {
             details: err.message
         });
     };
-});
-
-brainRuleRouter.put('/:id', async (req, res) => {
-    const { id } = req.params;
-    const details = req.body;
-
-    if (!isValidId(id)) {
-        return res.status(400).json({ error: 'Invalid brain rule ID.' });
-    };
-
-    const validationError = validateBrainRule(details, true);
-
-    if (validationError) {
-        return res.status(400).json({ error: validationError });
-    };
-
-    try {
-        if (!(await brainRuleExists(id))) {
-            return res.status(404).json({
-                error: 'Brain rule not found.'
-            });
-        };
-
-        await updBrainRule(id, details);
-
-        return res.status(200).json({
-            message: 'Brain rule updated successfully.'
-        });
-    } catch (err) {
-        return res.status(500).json({
-            error: 'Failed to update brain rule.',
-            details: err.message
-        });
-    };
-});
-
-brainRuleRouter.delete('/:id', async (req, res) => {
-    const { id } = req.params;
-
-    if (!isValidId(id)) {
-        return res.status(400).json({ error: 'Invalid brain rule ID.' });
-    };
-
-    try {
-        if (!(await brainRuleExists(id))) {
-            return res.status(404).json({
-                error: 'Brain rule not found.'
-            });
-        };
-
-        await delBrainRule(id);
-
-        return res.status(200).json({
-            message: 'Brain rule deactivated successfully.'
-        });
-    } catch (err) {
-        return res.status(500).json({
-            error: 'Failed to delete brain rule.',
-            details: err.message
-        });
-    }; 
 });
 
 module.exports = {
