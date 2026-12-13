@@ -1,5 +1,4 @@
-
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 
 import StatCard from '../visualization/StatCard';
 import DataTable from '../visualization/DataTable';
@@ -9,8 +8,7 @@ import {
     fmtMoney,
     fmtInt,
     fmtDec,
-    fmtPct,
-    safeDiv
+    fmtPct
 } from '../../utils/format';
 
 import './report.css';
